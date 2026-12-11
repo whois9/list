@@ -1,4 +1,6 @@
-# Whois9 — Public Whois/RDAP Query Service
+# Whois9 — Public Whois/RDAP Lookup for Public Suffixes
+
+**Live service: [whois9.dev](https://whois9.dev/)** · [About the project](https://whois9.dev/about.html)
 
 Whois9 is a free, open service that answers one question: **who holds this domain?**
 
@@ -48,7 +50,7 @@ The script preserves every `"source": "manual"` entry. IANA wins over manual ent
 
 ## Contributing your suffix
 
-Operate a registry or a public suffix outside the IANA bootstrap? One JSON entry plus one TXT record is all it takes — see [CONTRIBUTING.md](CONTRIBUTING.md). CI validates every change to the list and enforces the DNS ownership challenge.
+Operate a registry or a public suffix outside the IANA bootstrap? The easiest path is the [suffix submission form](https://github.com/whois9/list/issues/new?template=suffix-submission.yml) — fill it in and a bot opens the PR for you, with the JSON entry and metadata already in place. Prefer doing it by hand? One JSON entry plus one TXT record is all it takes — see [CONTRIBUTING.md](CONTRIBUTING.md). CI validates every change to the list and enforces the DNS ownership challenge.
 
 ## API
 
