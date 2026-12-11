@@ -2,7 +2,16 @@
 """
 Whois9 PR gate — all checks a registry-list PR must pass.
 
-For every "manual" suffix added or modified in data/rdap-suffixes.json:
+Changes are classified by the entry's "source" field:
+
+  "iana"   — auto-synced from the official IANA RDAP bootstrap. NOT gated
+             for ownership: the official database is the source of truth
+             and no PR verification is needed. The gate only checks that
+             the PR did not hand-edit or delete these entries — every
+             iana entry must match https://data.iana.org/rdap/dns.json
+             (RFC 9224) exactly. Divergence is rejected; the scheduled
+             sync will also overwrite it anyway.
+  "manual" — contributed by registry operators; requires the full gate:
 
   1. Submission metadata   data/submissions/<suffix>.json must declare the
      suffix, the registry website URL, an operator contact e-mail and the
@@ -36,7 +45,7 @@ import urllib.error
 import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from pr_verify import changed_manual_suffixes, resolve_txt  # noqa: E402
+from pr_verify import resolve_txt  # noqa: E402
 
 REGISTRY_PATH = "data/rdap-suffixes.json"
 SUBMISSIONS_DIR = "data/submissions"
@@ -44,6 +53,7 @@ UA = "Whois9-PR-Gate/1.0 (+https://github.com/whois9/list)"
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 RFC = {
+    "iana": "RFC 9224 — the IANA RDAP bootstrap (https://data.iana.org/rdap/dns.json) is the authoritative discovery service for RDAP. Whois9 adopts it verbatim via scheduled sync; iana entries cannot be hand-edited or removed.",
     "help": "RFC 9082 (RDAP query protocol) requires a `/help` service; the response body is defined by RFC 9083 §7.",
     "conformance": "RFC 9083 §4.1 — every RDAP response must carry the `rdapConformance` array.",
     "ctype": "RFC 9083 — RDAP responses must use the `application/rdap+json` media type.",
@@ -108,6 +118,91 @@ def load_json_bytes(raw):
         return json.loads(raw.decode("utf-8", "replace"))
     except Exception:
         return None
+
+
+def _load_sync_module():
+    """Import scripts/sync-iana.py (hyphenated filename → importlib) so the
+    gate derives expected iana entries with the exact same rules as the sync."""
+    import importlib.util
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sync-iana.py")
+    spec = importlib.util.spec_from_file_location("whois9_sync_iana", path)
+    mod = importlib.util.module_from_spec(spec)
+    try:
+        spec.loader.exec_module(mod)
+    except Exception:
+        return None
+    return mod
+
+
+def fetch_iana_bootstrap():
+    """Return (bootstrap_map, sync_module) from the official IANA RDAP
+    bootstrap (RFC 9224), or (None, sync_module) when unreachable."""
+    sync = _load_sync_module()
+    if sync is None:
+        return None, None
+    try:
+        boot = json.loads(sync.fetch(sync.IANA_URL))
+    except Exception as e:
+        print(f"warning: cannot fetch the official IANA bootstrap: {e}")
+        return None, sync
+    out = {}
+    for tlds, urls in boot["services"]:
+        for tld in tlds:
+            out[tld.lower()] = list(urls)
+    return out, sync
+
+
+def changed_suffixes(base: str, head: str) -> dict:
+    """All suffix entries added / modified / deleted between base and head.
+    Returns {suffix: (kind, old_entry_or_None, new_entry_or_None)}."""
+    old = json.loads(
+        subprocess.run(["git", "show", f"{base}:{REGISTRY_PATH}"],
+                       capture_output=True, text=True, check=True).stdout
+    ).get("suffixes", {})
+    new = json.loads(
+        subprocess.run(["git", "show", f"{head}:{REGISTRY_PATH}"],
+                       capture_output=True, text=True, check=True).stdout
+    ).get("suffixes", {})
+    changes = {}
+    for key in set(old) | set(new):
+        o, n = old.get(key), new.get(key)
+        if o == n:
+            continue
+        kind = "added" if o is None else ("deleted" if n is None else "modified")
+        changes[key] = (kind, o, n)
+    return changes
+
+
+def check_iana_change(sfx, kind, old_entry, new_entry, boot, sync, rep):
+    """IANA-source entries: adopted automatically from the official database —
+    no ownership verification; only checked for divergence from the bootstrap."""
+    if boot is None:
+        rep.warn(f"the official IANA bootstrap is unreachable — the change to "
+                 f"`{sfx}` could not be verified against the official database "
+                 f"(the scheduled sync will reconcile it).")
+        return
+    if kind == "deleted":
+        if sfx in boot:
+            rep.fail(f"`{sfx}` was deleted but is still published in the official "
+                     f"IANA bootstrap — iana entries are adopted automatically "
+                     f"and cannot be removed by hand. Revert this deletion.",
+                     rfc_key="iana")
+        else:
+            rep.ok(f"`{sfx}` is no longer in the official IANA bootstrap — removal accepted.")
+        return
+
+    prev = old_entry or {}
+    expected = {"rdap": list(boot[sfx]), "type": sync.classify(sfx), "source": "iana"}
+    if prev.get("unicode") and prev["unicode"] != sfx:
+        expected["unicode"] = prev["unicode"]
+    if new_entry == expected:
+        rep.ok(f"`{sfx}` matches the official IANA bootstrap (RFC 9224) — adopted "
+               f"automatically, no ownership verification required.")
+    else:
+        rep.fail(f"`{sfx}` diverges from the official IANA bootstrap — iana-source "
+                 f"data is adopted verbatim from {sync.IANA_URL} and cannot be "
+                 f"hand-edited. Run `python3 scripts/sync-iana.py --refresh` or "
+                 f"revert this change.", rfc_key="iana")
 
 
 def check_submission(sfx, head_registry, rep):
@@ -268,60 +363,93 @@ def main() -> int:
     ap.add_argument("--output", help="write the Markdown report (PR comment) here")
     args = ap.parse_args()
 
+    import subprocess as sp
+
     if args.suffix:
-        suffixes = sorted(set(args.suffix))
-        import subprocess as sp
+        # Local testing mode: treat the given suffixes as manual changes.
+        manual_changes = {s: ("modified", None, None) for s in sorted(set(args.suffix))}
+        iana_changes = {}
         head_registry = json.loads(
             sp.run(["git", "show", f"HEAD:{REGISTRY_PATH}"],
                    capture_output=True, text=True, check=True).stdout)
     else:
         if not (args.base and args.head):
             ap.error("--base and --head are required without --suffix")
-        suffixes = changed_manual_suffixes(args.base, args.head)
-        import subprocess as sp
+        changes = changed_suffixes(args.base, args.head)
         head_registry = json.loads(
             sp.run(["git", "show", f"{args.head}:{REGISTRY_PATH}"],
                    capture_output=True, text=True, check=True).stdout)
+        # Split by source: iana entries are adopted from the official database
+        # (no ownership verification); manual entries get the full gate.
+        manual_changes, iana_changes = {}, {}
+        for key, (kind, old_e, new_e) in changes.items():
+            source = (new_e or old_e or {}).get("source", "manual")
+            (iana_changes if source == "iana" else manual_changes)[key] = \
+                (kind, old_e, new_e)
 
-    if not suffixes:
-        print("✓ no manual suffix changes in this PR — nothing to gate")
-        report = ("## Whois9 registry checks\n\n✅ No manual suffix changes — "
-                  "nothing to verify. Automated sync PRs skip the gate.\n")
+    if not manual_changes and not iana_changes:
+        print("✓ no registry changes in this PR — nothing to gate")
+        report = ("## Whois9 registry checks\n\n✅ No registry changes — "
+                  "nothing to verify.\n")
         if args.output:
             with open(args.output, "w", encoding="utf-8") as f:
                 f.write(report)
         return 0
 
-    print(f"PR #{args.pr}: gating {len(suffixes)} manual suffix(es): {', '.join(suffixes)}\n")
-    md = [f"## Whois9 registry checks — PR #{args.pr}",
-          "",
-          f"Checked {len(suffixes)} manual suffix(es): {', '.join('`' + s + '`' for s in suffixes)}",
-          ""]
+    md = [f"## Whois9 registry checks — PR #{args.pr}", ""]
     rep = Report()
 
-    for sfx in suffixes:
-        md.append(f"### `{sfx}`")
+    # --- iana changes: verify against the official database (no TXT gate) ---
+    if iana_changes:
+        boot, sync = fetch_iana_bootstrap()
+        n = len(iana_changes)
+        md.append(f"### IANA-synced entries ({n}) — adopted from the official "
+                  f"database, no ownership verification needed")
         md.append("")
         rep.lines.clear()
-        check_zone(sfx, rep)
-        sub = check_submission(sfx, head_registry, rep)
-        check_txt(sfx, args.pr, rep)
-        if sub and sub.get("rdap_url"):
-            check_rdap(sfx, sub["rdap_url"], args.pr, rep)
+        for sfx, (kind, old_e, new_e) in sorted(iana_changes.items()):
+            check_iana_change(sfx, kind, old_e, new_e, boot, sync, rep)
         md.extend(rep.lines)
         md.append("")
+
+    # --- manual changes: full gate -------------------------------------------
+    if manual_changes:
+        n = len(manual_changes)
+        md.append(f"### Manual entries ({n}) — full verification "
+                  f"(metadata · TXT ownership · RDAP RFC compliance · CORS)")
+        md.append("")
+        for sfx, (kind, _old_e, _new_e) in sorted(manual_changes.items()):
+            md.append(f"#### `{sfx}`")
+            md.append("")
+            rep.lines.clear()
+            if kind == "deleted":
+                # Removing a manual entry also requires proof of zone control.
+                check_txt(sfx, args.pr, rep)
+            else:
+                check_zone(sfx, rep)
+                sub = check_submission(sfx, head_registry, rep)
+                check_txt(sfx, args.pr, rep)
+                if sub and sub.get("rdap_url"):
+                    check_rdap(sfx, sub["rdap_url"], args.pr, rep)
+            md.extend(rep.lines)
+            md.append("")
 
     if rep.failures:
         md.append("---")
         md.append(f"**❌ {rep.failures} check(s) failed.** The PR cannot be merged until "
-                  "every item above passes. References: [RFC 9082](https://www.rfc-editor.org/rfc/rfc9082) · "
+                  "every item above passes. References: [RFC 9224](https://www.rfc-editor.org/rfc/rfc9224) · "
+                  "[RFC 9082](https://www.rfc-editor.org/rfc/rfc9082) · "
                   "[RFC 9083](https://www.rfc-editor.org/rfc/rfc9083) · "
                   "[CONTRIBUTING.md](https://github.com/whois9/list/blob/main/CONTRIBUTING.md)")
         verdict = "failed"
     else:
         md.append("---")
-        md.append("**✅ All checks passed.** Ownership verified, metadata complete, "
-                  "RDAP service RFC-compliant with CORS enabled. A maintainer will review and merge.")
+        if manual_changes:
+            md.append("**✅ All checks passed.** Ownership verified, metadata complete, "
+                      "RDAP service RFC-compliant with CORS enabled. A maintainer will review and merge.")
+        else:
+            md.append("**✅ All checks passed.** IANA-synced entries verified against the "
+                      "official database (RFC 9224) — no ownership verification needed for automated data.")
         verdict = "passed"
 
     report = "\n".join(md) + "\n"

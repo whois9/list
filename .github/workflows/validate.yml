@@ -34,10 +34,14 @@ jobs:
         continue-on-error: true
 
   pr-gate:
-    # Hard gate for registry PRs: TXT ownership challenge, submission
-    # metadata (suffix / registry URL / contact e-mail / RDAP URL), RDAP
-    # RFC 9082/9083 compliance and CORS support. Failures are posted to
-    # the PR as a comment citing the relevant RFC for each item.
+    # Hard gate for registry PRs.
+    #   - "iana" entries: adopted automatically from the official IANA
+    #     bootstrap (RFC 9224) — no ownership verification. The gate only
+    #     rejects hand-edits/deletions that diverge from the official data.
+    #   - "manual" entries: TXT ownership challenge, submission metadata
+    #     (suffix / registry URL / contact e-mail / RDAP URL), RDAP
+    #     RFC 9082/9083 compliance and CORS support. Failures are posted to
+    #     the PR as a comment citing the relevant RFC for each item.
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     permissions:

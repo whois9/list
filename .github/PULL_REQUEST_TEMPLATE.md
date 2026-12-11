@@ -13,11 +13,17 @@
 - [ ] Automated IANA bootstrap sync (`scripts/sync-iana.py` output)
 - [ ] Code / docs change (delete the sections below)
 
+> **Note:** entries with `"source": "iana"` are adopted automatically from the
+> official IANA database (RFC 9224). Automated sync PRs skip the ownership
+> verification below — CI only checks that iana data matches the official
+> bootstrap. The metadata + TXT verification sections apply to **manual**
+> suffix changes only.
+
 ## Suffix / entries touched
 
 <!-- List each suffix, e.g. `example.cn`, `xn--fiqs8s` -->
 
-## 📋 Submission metadata (MANDATORY for suffix changes)
+## 📋 Submission metadata (MANDATORY for manual suffix changes)
 
 > For **each** suffix touched, add a metadata file **`data/submissions/<suffix>.json`**
 > declaring who operates it. This proves the suffix is a real, registrable public
@@ -41,7 +47,7 @@
 
 - [ ] `data/submissions/<suffix>.json` added for every touched suffix
 
-## 🔐 Ownership verification (MANDATORY)
+## 🔐 Ownership verification (MANDATORY for manual suffix changes)
 
 > Every suffix change must prove you control the suffix's DNS zone. CI will fail
 > until the TXT record below is published. The record can be removed after merge.

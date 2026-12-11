@@ -13,7 +13,7 @@ The registry contains only two kinds of entries:
 
 | source | Owner | How it changes |
 |---|---|---|
-| `"iana"` | The sync script | Auto-refreshed from the [IANA RDAP bootstrap](https://data.iana.org/rdap/dns.json) (RFC 9224). **Do not hand-edit** — your change will be overwritten. |
+| `"iana"` | The sync script | Adopted **automatically from the official IANA database** ([IANA RDAP bootstrap](https://data.iana.org/rdap/dns.json), RFC 9224). No PR verification is needed for these entries — CI checks them against the official bootstrap and rejects any hand-edit or deletion. **Do not hand-edit** — your change will be rejected and later overwritten by the scheduled sync. |
 | `"manual"` | You | Only changed by pull request, **after DNS ownership verification**. The sync never touches it. |
 
 The Public Suffix List is **not** synced by default. Any suffix outside the IANA bootstrap — ccTLDs, multi-label suffixes, IDN ccTLDs — is added exclusively through an ownership-verified pull request by its operator.
