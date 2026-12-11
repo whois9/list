@@ -122,45 +122,30 @@ function renderError(msg, kind) {
 /* ---------------- result rendering ---------------- */
 
 /**
- * Standard result presentation: a formatted view plus a View/Raw switch at
- * the top-right of the card. Raw shows the registry's RFC 9083 JSON with a
- * copy button. No transport metadata (endpoint host, mode, latency, suffix
- * source) is displayed.
+ * Standard result presentation: a compact head (status dot + domain) and a
+ * single formatted table area below it. No transport metadata (endpoint
+ * host, mode, latency, suffix source) and no raw-JSON toggle are shown.
  */
 function renderSuccess(result) {
   const d = result.data;
   const card = el("div", "result-card");
 
-  // head: dot + domain on the left, status chips + View/Raw switch right
+  // head: dot + domain only
   const head = el("div", "result-head");
   const statuses = Array.isArray(d.status) ? d.status : [];
   const worst = statuses.some(s => describeStatus(s).cls === "bad")
     ? "err" : statuses.length ? "ok" : "idle";
   head.append(el("span", `dot ${worst}`));
   head.append(el("span", "domain", d.ldhName || d.unicodeName || result.name));
-
-  const right = el("div", "head-right");
-  const chips = el("div", "status-chips");
-  for (const s of statuses) {
-    const { label, cls } = describeStatus(s);
-    chips.append(el("span", `status-chip ${cls === "bad" ? "s-bad" : cls === "ok" ? "s-ok" : ""}`, label));
-  }
-  if (chips.children.length) right.append(chips);
-
-  const viewBody = el("div", "result-body");
-  const rawBody = rawPane(JSON.stringify(d, null, 2));
-  right.append(makeSwitch(() => {
-    viewBody.hidden = false;
-    rawBody.hidden = true;
-  }, () => {
-    viewBody.hidden = true;
-    rawBody.hidden = false;
-  }));
-  head.append(right);
   card.append(head);
 
-  // formatted view: key facts
+  const viewBody = el("div", "result-body");
+
+  // key facts: domain status first, then registry identity
   const facts = el("div", "kv-grid");
+  if (statuses.length) {
+    facts.append(kv("Status", statuses.map(s => describeStatus(s).label).join(" · ")));
+  }
   if (d.handle) facts.append(kv("Registry handle", d.handle));
   if (d.unicodeName && d.unicodeName !== d.ldhName) facts.append(kv("Unicode name", d.unicodeName));
   if (d.port43) facts.append(kv("Registry WHOIS server", d.port43));
@@ -306,7 +291,7 @@ function renderSuccess(result) {
     viewBody.append(block);
   }
 
-  card.append(viewBody, rawBody);
+  card.append(viewBody);
   return card;
 }
 
@@ -317,29 +302,9 @@ function renderFailure(result) {
   const dotCls = { notfound: "ok", nordap: "warn", nosuffix: "warn", rate: "warn", server: "err", network: "err" };
   head.append(el("span", `dot ${dotCls[result.kind] || "idle"}`));
   head.append(el("span", "domain", result.name));
-  if (isAvailable) {
-    head.append(el("span", "status-chip s-ok", "likely available"));
-  } else if (result.status) {
-    head.append(el("span", "status-chip s-bad", `HTTP ${result.status}`));
-  }
-
-  const viewBody = el("div", "result-body");
-  let rawBody = null;
-
-  if (result.data) {
-    rawBody = rawPane(JSON.stringify(result.data, null, 2));
-    const right = el("div", "head-right");
-    right.append(makeSwitch(() => {
-      viewBody.hidden = false;
-      rawBody.hidden = true;
-    }, () => {
-      viewBody.hidden = true;
-      rawBody.hidden = false;
-    }));
-    head.append(right);
-  }
   card.append(head);
 
+  const viewBody = el("div", "result-body");
   const notice = el("div", `notice ${isAvailable ? "info" : result.kind === "network" || result.kind === "server" ? "err" : "warn"}`);
   if (isAvailable) {
     notice.append(el("span", null,
@@ -347,7 +312,9 @@ function renderFailure(result) {
       `${result.name} is unregistered and available to register. The registrar ` +
       `confirms final availability at checkout.`));
   } else {
-    notice.append(el("span", null, result.message));
+    notice.append(el("span", null,
+      (result.status && result.kind !== "nosuffix" && result.kind !== "nordap" ? `HTTP ${result.status} — ` : "") +
+      result.message));
   }
   viewBody.append(notice);
 
@@ -390,51 +357,8 @@ function renderFailure(result) {
     viewBody.append(cta);
   }
 
-  if (rawBody) card.append(viewBody, rawBody);
-  else card.append(viewBody);
+  card.append(viewBody);
   return card;
-}
-
-/* ---------------- View/Raw switch ---------------- */
-
-/** Segmented View/Raw switch; onView/onRaw fire on activation. */
-function makeSwitch(onView, onRaw) {
-  const wrap = el("div", "view-switch");
-  const viewBtn = el("button", "vs-btn active", "View");
-  const rawBtn = el("button", "vs-btn", "Raw");
-  viewBtn.type = "button";
-  rawBtn.type = "button";
-  const activate = (btn) => {
-    for (const b of [viewBtn, rawBtn]) b.classList.toggle("active", b === btn);
-  };
-  viewBtn.addEventListener("click", () => { activate(viewBtn); onView(); });
-  rawBtn.addEventListener("click", () => { activate(rawBtn); onRaw(); });
-  wrap.append(viewBtn, rawBtn);
-  return wrap;
-}
-
-/** Raw pane: copy toolbar + highlighted RFC 9083 JSON. */
-function rawPane(json) {
-  const pane = el("div", "raw-pane");
-  const bar = el("div", "raw-toolbar");
-  const copy = el("button", "copy-btn", "Copy");
-  copy.type = "button";
-  copy.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(json);
-      copy.textContent = "Copied";
-      setTimeout(() => { copy.textContent = "Copy"; }, 1200);
-    } catch {
-      copy.textContent = "Copy failed";
-      setTimeout(() => { copy.textContent = "Copy"; }, 1200);
-    }
-  });
-  bar.append(copy);
-  const pre = el("pre", "raw-json");
-  pre.innerHTML = highlightJSON(json);
-  pane.append(bar, pre);
-  pane.hidden = true;
-  return pane;
 }
 
 function kv(label, value) {
@@ -477,26 +401,6 @@ function subblock(title) {
   const block = el("div", "subblock");
   block.append(el("div", "subblock-title", title));
   return block;
-}
-
-/* ---------------- JSON highlight (escape-first, safe) ---------------- */
-
-function escapeHtml(s) {
-  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-}
-
-function highlightJSON(json) {
-  const esc = escapeHtml(json);
-  return esc.replace(
-    /("(\\u[\da-fA-F]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false)\b|\bnull\b|-?\d+(\.\d+)?([eE][+-]?\d+)?)/g,
-    (m) => {
-      let cls = "j-num";
-      if (/^"/.test(m)) cls = /:$/.test(m) ? "j-key" : "j-str";
-      else if (/true|false/.test(m)) cls = "j-bool";
-      else if (/null/.test(m)) cls = "j-null";
-      return `<span class="${cls}">${m}</span>`;
-    }
-  );
 }
 
 /* ---------------- wiring ---------------- */
