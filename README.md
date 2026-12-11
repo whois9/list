@@ -52,8 +52,9 @@ Any whois/lookup tool can integrate this registry to cover **every public suffix
 
 ### The data
 
-- **Latest published dataset (CORS-enabled, CDN-cached):**
+- **Latest published dataset (CORS-enabled, always current):**
   `https://whois9.org/data/rdap-suffixes.json`
+  Served live from this repo's `main` branch through an edge-cached Pages Function (`functions/data/rdap-suffixes.json.js`) — every PR merge and scheduled IANA sync propagates to the site automatically, typically within a few minutes, with no redeploy.
 - **Raw file in this repo:** [`data/rdap-suffixes.json`](data/rdap-suffixes.json) (`raw.githubusercontent.com/whois9/list/main/data/rdap-suffixes.json`)
 
 Format (single JSON object):
