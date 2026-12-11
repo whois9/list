@@ -144,7 +144,7 @@ function renderSuccess(result) {
   // key facts: domain status first, then registry identity
   const facts = el("div", "kv-grid");
   if (statuses.length) {
-    facts.append(kv("Status", statuses.map(s => describeStatus(s).label).join(" · ")));
+    facts.append(kv("Status", statuses.map(s => describeStatus(s).label)));
   }
   if (d.handle) facts.append(kv("Registry handle", d.handle));
   if (d.unicodeName && d.unicodeName !== d.ldhName) facts.append(kv("Unicode name", d.unicodeName));
@@ -364,7 +364,13 @@ function renderFailure(result) {
 function kv(label, value) {
   const box = el("div", "kv");
   box.append(el("div", "k", label));
-  box.append(el("div", "v", String(value)));
+  if (Array.isArray(value)) {
+    const v = el("div", "v");
+    for (const item of value) v.append(el("span", "v-line", String(item)));
+    box.append(v);
+  } else {
+    box.append(el("div", "v", String(value)));
+  }
   return box;
 }
 
