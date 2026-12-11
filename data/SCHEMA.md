@@ -59,6 +59,7 @@ CI enforces that `community` exactly mirrors the manual subset of `suffixes`
 | `note` | no | string | verification date, operator contact |
 | `override` | no | boolean | when `true`, a `manual` entry stays authoritative even after the IANA bootstrap covers the suffix |
 | `unicode` | no | string | Unicode display form when the key is punycode (IDN suffixes) |
+| `register_url` | no | URL string | Where users can register a domain under this suffix. `manual` entries: the registry operator's website (from the submission). `iana` entries omit it — the UI falls back to a registrar (SpaceShip). Used by the "available to register" call-to-action on not-found results. |
 
 ## Invariants (CI-enforced)
 

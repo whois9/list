@@ -5,7 +5,7 @@
 
 import { loadRegistry, normalizeInput, findSuffix, queryDomain,
          describeStatus, EVENT_LABELS, ROLE_LABELS, vcardName, entityEmails }
-  from "./rdap.js";
+  from "./rdap.js?v=4";
 
 /* ---------------- tiny DOM helpers ---------------- */
 
@@ -239,10 +239,15 @@ function renderSuccess(result) {
 function renderFailure(result) {
   const card = el("div", "result-card");
   const head = el("div", "result-head");
-  const dotCls = { notfound: "warn", nordap: "warn", nosuffix: "warn", rate: "warn", server: "err", network: "err" };
+  const isAvailable = result.kind === "notfound";
+  const dotCls = { notfound: "ok", nordap: "warn", nosuffix: "warn", rate: "warn", server: "err", network: "err" };
   head.append(el("span", `dot ${dotCls[result.kind] || "idle"}`));
   head.append(el("span", "domain", result.name));
-  if (result.status) head.append(el("span", "status-chip s-bad", `HTTP ${result.status}`));
+  if (isAvailable) {
+    head.append(el("span", "status-chip s-ok", "likely available"));
+  } else if (result.status) {
+    head.append(el("span", "status-chip s-bad", `HTTP ${result.status}`));
+  }
   const meta = el("span", "meta");
   if (result.endpoint) {
     meta.textContent = `${new URL(result.endpoint).host} · ${result.mode === "direct" ? "direct browser query" : "via proxy"} · ${result.ms ?? "?"} ms · suffix .${result.suffix ?? "?"}`;
@@ -251,9 +256,41 @@ function renderFailure(result) {
   card.append(head);
 
   const body = el("div", "result-body");
-  const notice = el("div", `notice ${result.kind === "notfound" ? "info" : result.kind === "network" || result.kind === "server" ? "err" : "warn"}`);
-  notice.append(el("span", null, result.message));
+  const notice = el("div", `notice ${isAvailable ? "info" : result.kind === "network" || result.kind === "server" ? "err" : "warn"}`);
+  if (isAvailable) {
+    notice.append(el("span", null,
+      `The registry reports no such object (RFC 9083 §6) — in most cases that means ` +
+      `${result.name} is unregistered and available to register. The registrar ` +
+      `confirms final availability at checkout.`));
+  } else {
+    notice.append(el("span", null, result.message));
+  }
   body.append(notice);
+
+  // Registration call-to-action on "not found": IANA-suffix names go to a
+  // registrar (SpaceShip); community suffixes link straight to the registry
+  // operator's own site via the entry's `register_url`.
+  if (isAvailable) {
+    const cta = el("div", null);
+    cta.style.display = "flex";
+    cta.style.gap = "0.75rem";
+    cta.style.flexWrap = "wrap";
+    const reg = result.entry?.register_url;
+    const a = el("a", "btn-primary",
+      reg ? `Register at the registry — ${new URL(reg).host}` : "Register now on SpaceShip");
+    a.href = reg || `https://www.spaceship.com/domain-search/?query=${encodeURIComponent(result.name)}`;
+    a.target = "_blank";
+    a.rel = "noopener";
+    cta.append(a);
+    if (reg) {
+      const alt = el("a", "btn-ghost", "Compare registrars on SpaceShip");
+      alt.href = `https://www.spaceship.com/domain-search/?query=${encodeURIComponent(result.name)}`;
+      alt.target = "_blank";
+      alt.rel = "noopener";
+      cta.append(alt);
+    }
+    body.append(cta);
+  }
 
   // PR call-to-action for missing suffixes / missing RDAP
   if (result.kind === "nordap" || result.kind === "nosuffix") {
@@ -266,6 +303,14 @@ function renderFailure(result) {
     a.target = "_blank";
     a.rel = "noopener";
     cta.append(a);
+    const reg = result.entry?.register_url;
+    if (reg) {
+      const b = el("a", "btn-ghost", `Registry website — ${new URL(reg).host}`);
+      b.href = reg;
+      b.target = "_blank";
+      b.rel = "noopener";
+      cta.append(b);
+    }
     body.append(cta);
   }
 

@@ -154,6 +154,10 @@ def apply_registry_changes(f: dict, note: str) -> str:
         reg = json.load(fh)
 
     entry = {"rdap": f["rdap"], "type": classify(sfx), "source": "manual"}
+    if f.get("registry_url"):
+        # Where visitors can register a domain under this suffix — powers the
+        # "available to register" CTA on not-found results.
+        entry["register_url"] = f["registry_url"]
     if f["notes"]:
         entry["note"] = f["notes"]
     elif note:

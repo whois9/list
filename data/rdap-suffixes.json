@@ -3,6 +3,7 @@
   "community": {
     "cn": {
       "rdap": [],
+      "register_url": "https://www.cnnic.cn/",
       "source": "manual",
       "type": "ccTLD"
     },
@@ -10,6 +11,7 @@
       "rdap": [
         "https://rdap.denic.de/"
       ],
+      "register_url": "https://www.denic.de/",
       "source": "manual",
       "type": "ccTLD"
     },
@@ -17,12 +19,14 @@
       "rdap": [
         "https://rdap.identitydigital.services/rdap/"
       ],
+      "register_url": "https://www.nic.io/",
       "source": "manual",
       "type": "ccTLD"
     },
     "jp": {
       "note": "JPRS's advertised RDAP host (rdap.jprs.jp) no longer resolves and IANA lists no RDAP for .jp — endpoint pending a new verified submission",
       "rdap": [],
+      "register_url": "https://jprs.jp/",
       "source": "manual",
       "type": "ccTLD"
     }
@@ -1547,6 +1551,7 @@
     },
     "cn": {
       "rdap": [],
+      "register_url": "https://www.cnnic.cn/",
       "source": "manual",
       "type": "ccTLD"
     },
@@ -1904,6 +1909,7 @@
       "rdap": [
         "https://rdap.denic.de/"
       ],
+      "register_url": "https://www.denic.de/",
       "source": "manual",
       "type": "ccTLD"
     },
@@ -3619,6 +3625,7 @@
       "rdap": [
         "https://rdap.identitydigital.services/rdap/"
       ],
+      "register_url": "https://www.nic.io/",
       "source": "manual",
       "type": "ccTLD"
     },
@@ -3779,6 +3786,7 @@
     "jp": {
       "note": "JPRS's advertised RDAP host (rdap.jprs.jp) no longer resolves and IANA lists no RDAP for .jp — endpoint pending a new verified submission",
       "rdap": [],
+      "register_url": "https://jprs.jp/",
       "source": "manual",
       "type": "ccTLD"
     },

@@ -197,6 +197,7 @@ export async function queryDomain(name, onProgress = () => {}) {
       kind: "nordap",
       name,
       suffix: longest.suffix,
+      entry,
       message:
         "No RDAP service is known for ." + longest.suffix +
         " — it is not in the IANA bootstrap registry (RFC 9224) and the registry hasn't submitted one via pull request yet.",
