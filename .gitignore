@@ -4,3 +4,4 @@ scripts/.psl-cache.dat
 node_modules/
 .wrangler/
 .dev.vars
+.workbuddy/
