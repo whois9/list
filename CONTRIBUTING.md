@@ -4,63 +4,81 @@ Thank you for helping make domain holders publicly discoverable. This project li
 
 ## Who should contribute
 
-- **Registry operators** (gTLD, ccTLD, ccSLD): publish the RDAP endpoint you operate for your suffix.
-- **Public-suffix operators** (PSL entries of any section): same, if you publish RDAP data for individual registrations under your suffix.
+- **Registry operators** whose suffix is **not** in the IANA RDAP bootstrap (ccTLDs, second-level public suffixes like `com.cn`, IDN ccTLDs): publish the RDAP endpoint you operate.
 - **Anyone**: fix stale endpoints (with evidence) or report problems via issues.
 
-## The one-file model
+## How the list is built
 
-Each entry in `"suffixes"` has a `source` field that defines ownership:
+The registry contains only two kinds of entries:
 
 | source | Owner | How it changes |
 |---|---|---|
-| `"iana"` | The sync script | Auto-refreshed from the [IANA RDAP bootstrap](https://data.iana.org/rdap/dns.json). **Do not hand-edit** — your change will be overwritten. |
-| `"manual"` | You | Only changed by pull request. The sync never touches it. |
-| `"none"` | — | Suffix is on the PSL but no RDAP endpoint is known. Replace via PR. |
+| `"iana"` | The sync script | Auto-refreshed from the [IANA RDAP bootstrap](https://data.iana.org/rdap/dns.json) (RFC 9224). **Do not hand-edit** — your change will be overwritten. |
+| `"manual"` | You | Only changed by pull request, **after DNS ownership verification**. The sync never touches it. |
 
-If the IANA bootstrap later covers your suffix but its URL is wrong, add `"override": true` to your `manual` entry to keep it authoritative.
+The Public Suffix List is **not** synced by default. Any suffix outside the IANA bootstrap — ccTLDs, multi-label suffixes, IDN ccTLDs — is added exclusively through an ownership-verified pull request by its operator.
 
 ## Submitting your RDAP endpoint (registry operators)
 
-1. **Fork** the repo, open `data/rdap-suffixes.json`.
-2. **Add or replace** the entry for your suffix:
+### 1. Add your entry
 
-   ```json
-   "yourtld": {
-     "rdap": ["https://rdap.yourregistry.example/v1/"],
-     "type": "ccTLD",
-     "source": "manual",
-     "note": "verified 2026-12-11, ops@example-registry.example"
-   }
-   ```
+Fork the repo, open `data/rdap-suffixes.json`, add or replace the entry for your suffix:
 
-   Field rules:
-   - `suffix` key: lowercase, punycode form for IDN TLDs, sorted alphabetically.
-   - `rdap`: array of base URLs (first one is used). Trailing slash and any version path included.
-   - `type`: `gTLD` (single-label, 3+ chars), `ccTLD` (single-label, 2 chars), `ccSLD` (multi-label, e.g. `com.cn`).
-   - `source`: always `"manual"` in PRs.
-   - `note` (optional): verification date, operator contact — helps maintainers.
-   - `override` (optional): `true` as described above.
+```json
+"yourtld": {
+  "rdap": ["https://rdap.yourregistry.example/v1/"],
+  "type": "ccTLD",
+  "source": "manual",
+  "note": "verified 2026-12-11, ops@example-registry.example"
+}
+```
 
-3. **Verify locally** that your endpoint answers an RFC 9083 domain query:
+Field rules:
 
-   ```bash
-   curl -sH "Accept: application/rdap+json" \
-     "https://rdap.yourregistry.example/v1/domain/example.yourtld" | python3 -m json.tool
-   ```
+- Suffix key: lowercase, punycode form for IDN suffixes, sorted alphabetically.
+- `rdap`: array of base URLs (first one is used). Trailing slash and any version path included. An empty array is not accepted.
+- `type`: `gTLD` (single-label, 3+ chars), `ccTLD` (single-label, 2 chars), `ccSLD` (multi-label, e.g. `com.cn`).
+- `source`: always `"manual"` in PRs.
+- `note` (optional): verification date, operator contact.
+- `override` (optional): if the IANA bootstrap later covers your suffix but its URL is wrong, set `"override": true` to keep your entry authoritative.
 
-4. **Open a pull request** using the template. CI checks JSON validity, key sorting, URL shape and IANA cross-references. A maintainer performs the same live query and merges.
+### 2. Verify your endpoint locally
 
-## Submitting other fixes
+```bash
+curl -sH "Accept: application/rdap+json" \
+  "https://rdap.yourregistry.example/v1/domain/example.yourtld" | python3 -m json.tool
+python3 scripts/validate.py
+```
 
-- Broken/stale endpoint: PR replacing the `rdap` URL, with evidence in the PR description (the failing query you ran).
-- Missing suffix: PR adding the entry. ICANN-section PSL suffixes are accepted directly; private-section suffixes need an issue first to agree on scope.
-- Anything else: normal PR flow.
+### 3. Open a pull request
+
+Use the PR template. The PR number is needed for the next step.
+
+### 4. Publish the DNS ownership challenge 🔐
+
+**Every suffix change requires proof that you control the suffix's DNS zone.** For each suffix touched, publish a TXT record in the suffix's authoritative zone:
+
+```dns
+_whois9-challenge.<suffix>   TXT   "whois9-verify=<PR number>"
+```
+
+Example — suffix `example.cn`, PR #42:
+
+```dns
+_whois9-challenge.example.cn   TXT   "whois9-verify=42"
+```
+
+Then re-run the **verify ownership** CI check (push any commit to the branch or click "Re-run jobs"). CI resolves the TXT record directly; the PR cannot merge until it passes. You may remove the record after merge.
+
+### 5. Merge
+
+A maintainer reviews the evidence, re-runs the same RDAP query, and merges.
 
 ## Validation
 
 ```bash
-python3 scripts/validate.py   # same checks CI runs
+python3 scripts/validate.py                                  # schema checks (same as CI)
+python3 scripts/pr-verify.py --pr 42 --suffix example.cn     # local test of the TXT challenge
 ```
 
 ## Code of conduct

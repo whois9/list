@@ -2,22 +2,24 @@
 """
 Whois9 data sync — regenerate data/rdap-suffixes.json (the single registry file).
 
-The registry holds EVERY ICANN-section public suffix. Each entry carries a
-"source" field that decides who owns it:
+The registry contains ONLY two kinds of entries:
 
   "iana"   — auto-synced from the IANA RDAP bootstrap
-             (https://data.iana.org/rdap/dns.json). Refreshed on every run;
-             manual edits to these entries are overwritten.
-  "manual" — contributed via pull request. NEVER touched by this script,
-             unless the upstream IANA bootstrap later covers the same suffix
-             and the entry has no "override": true flag (IANA is then
-             treated as authoritative).
-  "none"   — suffix is on the Public Suffix List but no RDAP endpoint is
-             known yet. PRs welcome.
+             (https://data.iana.org/rdap/dns.json, RFC 9224). Refreshed on
+             every run; manual edits to these entries are overwritten unless
+             the entry carries "override": true.
+  "manual" — contributed via pull request by the registry operator of a
+             suffix that is NOT in the IANA bootstrap (ccTLDs, second-level
+             public suffixes, etc.). NEVER touched by this script.
+
+The Public Suffix List is NOT synced by default: any suffix outside the
+IANA bootstrap must be submitted by its operator through a pull request,
+verified by a DNS TXT ownership challenge (see CONTRIBUTING.md and
+.github/PULL_REQUEST_TEMPLATE.md).
 
 Usage:
-  python3 scripts/sync-iana.py             # merge using cached sources
-  python3 scripts/sync-iana.py --refresh   # re-download IANA + PSL first
+  python3 scripts/sync-iana.py             # merge using cached bootstrap
+  python3 scripts/sync-iana.py --refresh   # re-download the bootstrap first
 """
 
 import json
@@ -30,7 +32,6 @@ DATA_DIR = os.path.join(ROOT, "data")
 REGISTRY = os.path.join(DATA_DIR, "rdap-suffixes.json")
 
 IANA_URL = "https://data.iana.org/rdap/dns.json"
-PSL_URL = "https://publicsuffix.org/list/public_suffix_list.dat"
 UA = "Whois9-Sync/1.0"
 
 REFRESH = "--refresh" in sys.argv
@@ -85,80 +86,50 @@ def punycode_key(suffix: str) -> tuple[str, str]:
 def main() -> None:
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
-    # --- IANA bootstrap -----------------------------------------------------
+    # --- IANA bootstrap (RFC 9224) ------------------------------------------
     boot = json.loads(load_source(".iana-cache.json", IANA_URL))
     iana = {}
     for tlds, urls in boot["services"]:
         for tld in tlds:
-            iana[tld.lower()] = [u for u in urls]
+            iana[tld.lower()] = list(urls)
 
     # --- existing registry --------------------------------------------------
     reg = load_registry()
     old = reg["suffixes"] if reg else {}
 
-    # --- PSL ICANN section --------------------------------------------------
-    psl_raw = load_source(".psl-cache.dat", PSL_URL).decode("utf-8")
-    in_icann = False
-    psl_suffixes = set()
-    exceptions = set()
-    for line in psl_raw.splitlines():
-        line = line.strip()
-        if line.startswith("// ===BEGIN ICANN DOMAINS==="):
-            in_icann = True
-            continue
-        if line.startswith("// ===BEGIN PRIVATE DOMAINS==="):
-            break
-        if not in_icann or not line or line.startswith("//"):
-            continue
-        if line.startswith("!"):
-            exceptions.add(line[1:].lower())
-            continue
-        psl_suffixes.add(line[2:].lower() if line.startswith("*.") else line.lower())
-    psl_suffixes |= exceptions
-
     # --- merge --------------------------------------------------------------
     out = {}
-    # 1. every PSL ICANN suffix gets a base entry (keys normalized to punycode)
-    for s in psl_suffixes:
-        key, uni = punycode_key(s)
-        entry = {"rdap": [], "type": classify(key), "source": "none"}
-        if uni != key:
-            entry["unicode"] = uni
-        out[key] = entry
-    # 2. IANA bootstrap entries (authoritative for non-overridden manuals)
+    # 1. IANA bootstrap entries (authoritative unless manually overridden)
     for s, urls in iana.items():
         key, _ = punycode_key(s)
         prev = old.get(key, {})
         if prev.get("source") == "manual" and prev.get("override"):
             continue  # explicit manual override beats IANA
         entry = {"rdap": list(urls), "type": classify(key), "source": "iana"}
-        uni = out.get(key, {}).get("unicode")
-        if uni and uni != key:
-            entry["unicode"] = uni
+        if prev.get("unicode") and prev["unicode"] != key:
+            entry["unicode"] = prev["unicode"]
         out[key] = entry
-    # 3. preserve manual entries (never clobbered by sync)
+    # 2. preserve manual entries (never clobbered by sync)
     manual_kept = 0
     for s, entry in old.items():
-        if entry.get("source") == "manual" and s in out:
+        if entry.get("source") == "manual":
             out[s] = entry
             manual_kept += 1
-        elif entry.get("source") == "manual":
-            out[s] = entry  # manual entry for a suffix no longer in PSL: keep, flagged in review
-            manual_kept += 1
+        # "none" entries from the retired PSL-based format are dropped
 
     with_rdap = sum(1 for e in out.values() if e.get("rdap"))
     result = {
         "$schema": "./SCHEMA.md",
         "name": "Whois9 RDAP registry",
         "description": (
-            "Single source of truth: RDAP endpoints for every ICANN-section public "
-            "suffix plus all IANA TLDs. Entries with source \"iana\" are auto-synced "
-            "from the IANA RDAP bootstrap by scripts/sync-iana.py; entries with "
-            "source \"manual\" are contributed via pull request and are never "
-            "overwritten by the sync. source \"none\" means no RDAP endpoint is "
-            "known yet — PRs welcome."
+            "Single source of truth: RDAP endpoints for the TLDs published in "
+            "the IANA RDAP bootstrap (RFC 9224), auto-synced by "
+            "scripts/sync-iana.py, plus suffixes contributed by their registry "
+            "operators via verified pull requests (source \"manual\"). The "
+            "Public Suffix List is NOT synced; every suffix outside the IANA "
+            "bootstrap is added only through an ownership-verified PR."
         ),
-        "sources": [IANA_URL, PSL_URL],
+        "sources": [IANA_URL],
         "updated": now,
         "stats": {
             "total": len(out),
@@ -177,7 +148,7 @@ def main() -> None:
 
     st = result["stats"]
     print(f"rdap-suffixes.json : {st['total']} suffixes | rdap {st['with_rdap']} "
-          f"| none {st['without_rdap']} | iana {st['iana']} | manual {st['manual']}")
+          f"| iana {st['iana']} | manual {st['manual']}")
 
 
 if __name__ == "__main__":

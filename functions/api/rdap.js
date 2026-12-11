@@ -105,7 +105,7 @@ export async function onRequestGet({ request }) {
   const target = findQueryTarget(registry.suffixes, q);
   if (!target) {
     return err(404, "unknown_suffix",
-      `The suffix of "${q}" is not in the Whois9 registry. If you operate it, add it via a pull request.`);
+      `The suffix of "${q}" is not in the Whois9 registry. If you operate it, add it via an ownership-verified pull request (see CONTRIBUTING.md).`);
   }
   const { suffix, entry } = target;
 

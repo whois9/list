@@ -174,7 +174,7 @@ export async function queryDomain(name, onProgress = () => {}) {
       name,
       message:
         "The suffix ." + name.split(".").slice(1).join(".") +
-        " is not in the Whois9 registry. If you operate it, add it via a pull request.",
+        " is not in the Whois9 registry. If you operate it, add it via an ownership-verified pull request (see CONTRIBUTING.md).",
     };
   }
   const { suffix, entry, longest } = target;

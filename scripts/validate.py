@@ -26,7 +26,7 @@ IANA_CACHE = os.path.join(ROOT, "scripts", ".iana-cache.json")
 KEY_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*$")
 URL_RE = re.compile(r"^https?://[^\s/$.?#].[^\s]*$", re.IGNORECASE)
 TYPES = {"gTLD", "ccTLD", "ccSLD"}
-SOURCES = {"iana", "manual", "none"}
+SOURCES = {"iana", "manual"}
 
 problems = []
 
@@ -86,6 +86,11 @@ def main():
             problem(f"{where} 'source' must be one of {sorted(SOURCES)}, got {src!r}")
         else:
             counts[src] += 1
+            # Every entry must carry at least one RDAP endpoint: "iana" entries
+            # get theirs from the bootstrap; "manual" entries are only added
+            # through an ownership-verified PR and must prove a working service.
+            if not rdap:
+                problem(f"{where} source={src!r} entry has no RDAP endpoint")
 
     st = reg.get("stats", {})
     expected = {

@@ -55,8 +55,10 @@ console.log("✓ normalizeInput pass");
 
 // suffix matching
 assert.equal(findSuffix("example.com")?.suffix, "com");
-assert.equal(findSuffix("a.b.example.org.cn")?.suffix, "org.cn");
-assert.equal(findSuffix("example.xn--fiqs8s")?.suffix, "xn--fiqs8s"); // 中国
+// .org.cn is no longer pre-listed (PSL is not synced) — falls back to the
+// manually submitted .cn registry
+assert.equal(findSuffix("a.b.example.org.cn")?.suffix, "cn");
+assert.equal(findSuffix("example.xn--fiqs8s")?.suffix, undefined); // 中国 not yet contributed
 assert.equal(findSuffix("nonexistent.invalid-suffix-xyz")?.suffix, undefined);
 assert.equal(findSuffix("example.de")?.entry.source, "manual");
 console.log("✓ findSuffix pass");
@@ -84,13 +86,13 @@ assert.ok(devURLs && devURLs[0].startsWith("https://"), "bootstrap maps .dev to 
 assert.equal(bootstrapBaseURLs(boot, "no-such-tld-xyz"), null);
 
 // RFC 9224 scope note: the IANA DNS bootstrap file only contains gTLDs —
-// ccTLDs (cn, de, jp…) and IDN ccTLDs like 中国 are out of scope, which is
-// exactly why community contributions cover them. A 中国 name therefore
-// resolves to nordap (not in bootstrap, no submitted endpoint yet).
+// IDN ccTLD 中国 is not in the IANA bootstrap and hasn't been contributed
+// via a verified PR yet — the query must end as `nosuffix` with the
+// contribute-via-PR guidance.
 const t4 = await queryDomain("example.xn--fiqs8s");
 console.log(`  live: 中国 suffix → ${t4.kind}`);
-assert.equal(t4.kind, "nordap");
-assert.match(t4.message, /RFC 9224/);
+assert.equal(t4.kind, "nosuffix");
+assert.match(t4.message, /pull request/);
 
 console.log("✓ queryDomain live paths pass");
 console.log("\nALL CLIENT TESTS PASSED");
