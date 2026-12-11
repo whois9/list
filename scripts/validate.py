@@ -86,10 +86,11 @@ def main():
             problem(f"{where} 'source' must be one of {sorted(SOURCES)}, got {src!r}")
         else:
             counts[src] += 1
-            # Every entry must carry at least one RDAP endpoint: "iana" entries
-            # get theirs from the bootstrap; "manual" entries are only added
-            # through an ownership-verified PR and must prove a working service.
-            if not rdap:
+            # "iana" entries always carry the bootstrap endpoints. "manual"
+            # entries normally have one (proven working at PR time), but a
+            # registry service can disappear later — an empty `rdap` array is
+            # then accepted and lookups answer 404/no_rdap honestly.
+            if not rdap and src == "iana":
                 problem(f"{where} source={src!r} entry has no RDAP endpoint")
 
     st = reg.get("stats", {})

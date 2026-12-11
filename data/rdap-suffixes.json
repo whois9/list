@@ -2,9 +2,7 @@
   "$schema": "./SCHEMA.md",
   "community": {
     "cn": {
-      "rdap": [
-        "https://rdap.cnnic.cn/"
-      ],
+      "rdap": [],
       "source": "manual",
       "type": "ccTLD"
     },
@@ -39,8 +37,8 @@
     "iana": 1205,
     "manual": 4,
     "total": 1209,
-    "with_rdap": 1209,
-    "without_rdap": 0
+    "with_rdap": 1208,
+    "without_rdap": 1
   },
   "suffixes": {
     "aaa": {
@@ -1549,9 +1547,7 @@
       "type": "ccTLD"
     },
     "cn": {
-      "rdap": [
-        "https://rdap.cnnic.cn/"
-      ],
+      "rdap": [],
       "source": "manual",
       "type": "ccTLD"
     },

@@ -139,10 +139,22 @@ export async function onRequestGet({ request }) {
   }
 
   const body = await upstreamRes.text();
+  const contentType = upstreamRes.headers.get("content-type") || "";
+
+  // A 5xx answer that is not RDAP JSON is an infrastructure error page
+  // (e.g. a dead registry host behind a CDN returning "error code: 1016").
+  // Never pass those through raw — clients would render an HTML/text error
+  // page as if it were RDAP data. Convert to a clean JSON error instead.
+  if (upstreamRes.status >= 500 && !contentType.includes("json")) {
+    return err(502, "upstream_error",
+      `The RDAP service ${new URL(upstream).host} returned an invalid response ` +
+      `(HTTP ${upstreamRes.status}, not RDAP JSON). The service may be down or misconfigured.`);
+  }
+
   return new Response(body, {
     status: upstreamRes.status,
     headers: {
-      "Content-Type": upstreamRes.headers.get("content-type") || "application/rdap+json",
+      "Content-Type": contentType || "application/rdap+json",
       "Access-Control-Allow-Origin": "*",
       "Cache-Control": "no-store",
       "X-Whois9-Suffix": suffix,
