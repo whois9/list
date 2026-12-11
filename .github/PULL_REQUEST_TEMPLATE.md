@@ -22,6 +22,12 @@
 > verification below — CI only checks that iana data matches the official
 > bootstrap. The metadata + TXT verification sections apply to **manual**
 > suffix changes only.
+>
+> The top-level `community` section (and `stats`) of
+> `data/rdap-suffixes.json` is a **generated view** of the manual entries —
+> never hand-edit it. After changing `suffixes`, regenerate with
+> `python3 scripts/sync-iana.py --refresh`. CI fails if `community` does not
+> mirror the manual subset exactly.
 
 ## Suffix / entries touched
 
@@ -100,5 +106,6 @@ relevant RFC — unless it satisfies **all** of:
 - [ ] `rdap` URLs are absolute `https`, end with `/`, include any version path
 - [ ] `type` is `gTLD` / `ccTLD` / `ccSLD`
 - [ ] `source` is `"manual"` (never `"iana"` — that section is auto-synced)
+- [ ] `community` / `stats` regenerated via `python3 scripts/sync-iana.py --refresh` (not hand-edited)
 - [ ] I confirm I operate this suffix (or am authorized by its operator)
 - [ ] `python3 scripts/validate.py` passes locally

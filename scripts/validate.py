@@ -117,8 +117,9 @@ def main():
         if list(community.keys()) != sorted(community.keys()):
             problem("community keys are not sorted alphabetically")
         if community != manual_view:
-            problem("'community' does not match the manual subset of 'suffixes' "
-                    "(run scripts/sync-iana.py or re-generate the view)")
+            problem("'community' does not match the manual subset of 'suffixes' — "
+                    "it is a generated view, never hand-edit it "
+                    "(run scripts/sync-iana.py --refresh to regenerate)")
 
     # cross-check auto-synced entries against the IANA bootstrap snapshot
     if not skip_iana and os.path.exists(IANA_CACHE):

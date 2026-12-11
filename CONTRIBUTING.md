@@ -47,11 +47,19 @@ Fork the repo, open `data/rdap-suffixes.json`, add or replace the entry for your
 Field rules:
 
 - Suffix key: lowercase, punycode form for IDN suffixes, sorted alphabetically.
-- `rdap`: array of base URLs (first one is used). Trailing slash and any version path included. An empty array is not accepted.
+- `rdap`: array of base URLs (first one is used). Trailing slash and any version path included. New submissions must include at least one working endpoint — an empty array only exists when a previously verified service has gone offline.
 - `type`: `gTLD` (single-label, 3+ chars), `ccTLD` (single-label, 2 chars), `ccSLD` (multi-label, e.g. `com.cn`).
 - `source`: always `"manual"` in PRs.
 - `note` (optional): verification date, operator contact.
 - `override` (optional): if the IANA bootstrap later covers your suffix but its URL is wrong, set `"override": true` to keep your entry authoritative.
+
+After editing, **regenerate the derived top-level sections** — `community` (the merge-ready view of operator-contributed entries) and `stats` must mirror `suffixes` exactly, and CI rejects mismatches:
+
+```bash
+python3 scripts/sync-iana.py --refresh
+```
+
+Never hand-edit `community` or `stats` directly.
 
 ### 2. Add the submission metadata file
 

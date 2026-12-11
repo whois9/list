@@ -173,6 +173,30 @@ def changed_suffixes(base: str, head: str) -> dict:
     return changes
 
 
+def changed_community(base: str, head: str) -> bool:
+    """True when the derived top-level `community` section changed."""
+    old = json.loads(
+        subprocess.run(["git", "show", f"{base}:{REGISTRY_PATH}"],
+                       capture_output=True, text=True, check=True).stdout
+    ).get("community")
+    new = json.loads(
+        subprocess.run(["git", "show", f"{head}:{REGISTRY_PATH}"],
+                       capture_output=True, text=True, check=True).stdout
+    ).get("community")
+    return old != new
+
+
+def community_manual_view(reg: dict) -> dict:
+    """What `community` must contain: the manual subset of `suffixes`."""
+    sfx = reg.get("suffixes", {})
+    return {k: sfx[k] for k in sfx
+            if isinstance(sfx[k], dict) and sfx[k].get("source") == "manual"}
+
+
+def is_community_consistent(reg: dict) -> bool:
+    return reg.get("community") == community_manual_view(reg)
+
+
 def check_iana_change(sfx, kind, old_entry, new_entry, boot, sync, rep):
     """IANA-source entries: adopted automatically from the official database —
     no ownership verification; only checked for divergence from the bootstrap."""
@@ -369,6 +393,7 @@ def main() -> int:
         # Local testing mode: treat the given suffixes as manual changes.
         manual_changes = {s: ("modified", None, None) for s in sorted(set(args.suffix))}
         iana_changes = {}
+        community_changed = False
         head_registry = json.loads(
             sp.run(["git", "show", f"HEAD:{REGISTRY_PATH}"],
                    capture_output=True, text=True, check=True).stdout)
@@ -376,6 +401,7 @@ def main() -> int:
         if not (args.base and args.head):
             ap.error("--base and --head are required without --suffix")
         changes = changed_suffixes(args.base, args.head)
+        community_changed = changed_community(args.base, args.head)
         head_registry = json.loads(
             sp.run(["git", "show", f"{args.head}:{REGISTRY_PATH}"],
                    capture_output=True, text=True, check=True).stdout)
@@ -387,7 +413,9 @@ def main() -> int:
             (iana_changes if source == "iana" else manual_changes)[key] = \
                 (kind, old_e, new_e)
 
-    if not manual_changes and not iana_changes:
+    community_mismatch = not is_community_consistent(head_registry)
+
+    if not manual_changes and not iana_changes and not community_changed and not community_mismatch:
         print("✓ no registry changes in this PR — nothing to gate")
         report = ("## Whois9 registry checks\n\n✅ No registry changes — "
                   "nothing to verify.\n")
@@ -433,6 +461,28 @@ def main() -> int:
                     check_rdap(sfx, sub["rdap_url"], args.pr, rep)
             md.extend(rep.lines)
             md.append("")
+
+    # --- derived `community` view: consistency on every registry change ------
+    if community_changed or community_mismatch:
+        md.append("### `community` view (derived — mirrors the manual entries)")
+        md.append("")
+        rep.lines.clear()
+        if community_changed and not manual_changes and not iana_changes:
+            rep.fail("`community` was edited directly, but no suffix entry changed. "
+                     "`community` is a generated view of the operator-contributed "
+                     "(`\"source\": \"manual\"`) entries — it is not maintained by hand. "
+                     "Edit the entry in `suffixes` instead, then regenerate with "
+                     "`python3 scripts/sync-iana.py --refresh`.")
+        elif community_mismatch:
+            rep.fail("`community` does not match the manual entries in `suffixes` "
+                     "(expected keys: " +
+                     ", ".join(f"`{k}`" for k in sorted(community_manual_view(head_registry))) +
+                     "). It is a generated view and must mirror the manual subset exactly — "
+                     "run `python3 scripts/sync-iana.py --refresh` to regenerate it.")
+        else:
+            rep.ok("`community` matches the manual subset of `suffixes` exactly.")
+        md.extend(rep.lines)
+        md.append("")
 
     if rep.failures:
         md.append("---")
