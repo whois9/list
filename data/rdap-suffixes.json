@@ -29,6 +29,15 @@
       "register_url": "https://jprs.jp/",
       "source": "manual",
       "type": "ccTLD"
+    },
+    "nastu.net": {
+      "note": "Operated by Public Free Suffix (S.EUS) — free public suffix platform. RDAP service shared across all PFS suffixes (https://rdap.pfsdns.org/help). SOA RNAME and abuse contact: abuse-report@publicfreesuffix.org.",
+      "rdap": [
+        "https://rdap.pfsdns.org/"
+      ],
+      "register_url": "https://publicfreesuffix.org/",
+      "source": "manual",
+      "type": "ccSLD"
     }
   },
   "description": "Single source of truth: RDAP endpoints for the TLDs published in the IANA RDAP bootstrap (RFC 9224), auto-synced by scripts/sync-iana.py, plus suffixes contributed by their registry operators via verified pull requests (source \"manual\"). The Public Suffix List is NOT synced; every suffix outside the IANA bootstrap is added only through an ownership-verified PR. `suffixes` is the complete merged registry; `community` is the derived view of operator-contributed entries only — merge it without pulling in the IANA-synced part.",
@@ -38,9 +47,9 @@
   ],
   "stats": {
     "iana": 1205,
-    "manual": 4,
-    "total": 1209,
-    "with_rdap": 1207,
+    "manual": 5,
+    "total": 1210,
+    "with_rdap": 1208,
     "without_rdap": 2
   },
   "suffixes": {
@@ -4804,6 +4813,15 @@
       ],
       "source": "iana",
       "type": "gTLD"
+    },
+    "nastu.net": {
+      "note": "Operated by Public Free Suffix (S.EUS) — free public suffix platform. RDAP service shared across all PFS suffixes (https://rdap.pfsdns.org/help). SOA RNAME and abuse contact: abuse-report@publicfreesuffix.org.",
+      "rdap": [
+        "https://rdap.pfsdns.org/"
+      ],
+      "register_url": "https://publicfreesuffix.org/",
+      "source": "manual",
+      "type": "ccSLD"
     },
     "navy": {
       "rdap": [
