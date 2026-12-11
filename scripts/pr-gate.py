@@ -229,16 +229,25 @@ def check_iana_change(sfx, kind, old_entry, new_entry, boot, sync, rep):
                  f"revert this change.", rfc_key="iana")
 
 
-def check_submission(sfx, head_registry, rep):
+def read_head_file(head: str, path: str) -> bytes | None:
+    """Read a file from the head commit (NOT the working tree — in the
+    recheck flow the checkout is the default branch, while the PR's data
+    files only exist in the head commit)."""
+    r = subprocess.run(["git", "show", f"{head}:{path}"],
+                       capture_output=True, text=True)
+    return r.stdout.encode() if r.returncode == 0 else None
+
+
+def check_submission(sfx, head_registry, rep, head):
     """1) metadata file — proves the suffix is registrable & operated."""
     path = f"{SUBMISSIONS_DIR}/{sfx}.json"
-    try:
-        with open(path, encoding="utf-8") as f:
-            sub = json.load(f)
-    except FileNotFoundError:
+    raw = read_head_file(head, path)
+    if raw is None:
         rep.fail(f"`{path}` is missing — every suffix change must ship a submission "
                  f"metadata file (suffix, registry URL, contact e-mail, RDAP URL).")
         return None
+    try:
+        sub = json.loads(raw.decode("utf-8", "replace"))
     except Exception as e:
         rep.fail(f"`{path}` is not valid JSON: {e}")
         return None
@@ -455,7 +464,7 @@ def main() -> int:
                 check_txt(sfx, args.pr, rep)
             else:
                 check_zone(sfx, rep)
-                sub = check_submission(sfx, head_registry, rep)
+                sub = check_submission(sfx, head_registry, rep, args.head)
                 check_txt(sfx, args.pr, rep)
                 if sub and sub.get("rdap_url"):
                     check_rdap(sfx, sub["rdap_url"], args.pr, rep)
