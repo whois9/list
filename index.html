@@ -35,7 +35,7 @@
   </script>
 
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%231a1a1a'/%3E%3Ctext x='16' y='22' font-family='ui-monospace,monospace' font-size='16' font-weight='700' fill='%23fff' text-anchor='middle'%3EW9%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/assets/css/main.css?v=9">
+  <link rel="stylesheet" href="/assets/css/main.css?v=10">
 </head>
 <body>
 
@@ -43,7 +43,10 @@
     <div class="container nav-inner">
       <a class="brand" href="/">Whois9<span class="dot">.</span></a>
       <span class="brand-slogan">Public Whois/RDAP Lookup for All Public Suffix</span>
-      <nav class="nav-links" aria-label="Primary"></nav>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#about">About</a>
+        <a href="https://github.com/whois9/list/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Contribute</a>
+      </nav>
       <div class="nav-spacer"></div>
       <a class="nav-cta" href="https://github.com/whois9/list" target="_blank" rel="noopener">
         <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
@@ -71,6 +74,62 @@
     </section>
 
     <div class="container" id="result" hidden aria-live="polite"></div>
+
+    <section class="about" id="about">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">About</span>
+          <h2>Who holds this domain?</h2>
+          <p>
+            Every registrable public suffix is held by a different — and mutually
+            distrusting — party. For that delegation model to work, holders must be
+            publicly discoverable. Whois9 surfaces the holder by querying each
+            registry's own RDAP service (RFC 9082/9083) straight from your browser —
+            no accounts, no scraping, no opaque database.
+          </p>
+        </div>
+
+        <div class="about-grid">
+          <div class="about-card">
+            <h3>Data — one JSON file</h3>
+            <p>The registry is a single file: <a href="/data/rdap-suffixes.json"><code>data/rdap-suffixes.json</code></a>, with two kinds of entries:</p>
+            <ul>
+              <li><code>"iana"</code> — adopted automatically from the official IANA bootstrap (RFC 9224); no PR verification needed, the official database is the source of truth.</li>
+              <li><code>"manual"</code> — contributed by registry operators via pull request, gated by a DNS TXT ownership challenge:
+                <span class="mono block-code">_whois9-challenge.&lt;suffix&gt;&nbsp;&nbsp;TXT&nbsp;&nbsp;"whois9-verify=&lt;PR#&gt;"</span></li>
+            </ul>
+          </div>
+
+          <div class="about-card">
+            <h3>How a lookup works</h3>
+            <ol>
+              <li>IDN names are converted to punycode (RFC 3492) and matched against the <em>longest</em> suffix in the list.</li>
+              <li>The browser calls the matching registry's RDAP endpoint directly over HTTPS.</li>
+              <li>No CORS headers? The request falls back to <code>/api/rdap</code> — a minimal proxy that only forwards to endpoints from the public list, never an open relay.</li>
+              <li>Results render from the RFC 9083 JSON: statuses, events, nameservers, entities, abuse contacts — plus the raw response for auditing.</li>
+            </ol>
+          </div>
+
+          <div class="about-card">
+            <h3>Run it yourself</h3>
+            <p>Static site + one serverless function. Deploy to Cloudflare Pages (or any Pages platform — the function is only needed for the CORS fallback):</p>
+            <pre>git clone https://github.com/whois9/list
+npx wrangler pages dev .</pre>
+          </div>
+
+          <div class="about-card">
+            <h3>Contribute your suffix</h3>
+            <p>Operate a registry or a public suffix outside the IANA bootstrap? One JSON entry plus one TXT record is all it takes. CI validates every change — RFC 9082/9083 compliance, CORS support and the ownership challenge — and posts findings with the relevant RFC citation.</p>
+            <p><a href="https://github.com/whois9/list/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">CONTRIBUTING.md →</a></p>
+          </div>
+        </div>
+
+        <p class="about-license">
+          MIT / CC0 — registry data belongs to its operators. Not affiliated with
+          IANA, ICANN or the Public Suffix List project.
+        </p>
+      </div>
+    </section>
   </main>
 
   <footer class="footer center">

@@ -70,11 +70,14 @@ const resultBox = $("#result");
 
 async function runQuery(rawInput) {
   // Push the centered search block upward and reveal the result area.
-  document.body.classList.add("queried");
+  // While a query is in flight, body.waiting hides the About section so the
+  // waiting card stays at the vertical center of the screen.
+  document.body.classList.add("queried", "waiting");
   let name;
   try {
     name = normalizeInput(rawInput);
   } catch (e) {
+    document.body.classList.remove("waiting");
     resultBox.hidden = false;
     resultBox.replaceChildren(renderError(e.message, "info"));
     return;
@@ -87,6 +90,7 @@ async function runQuery(rawInput) {
   try {
     await loadRegistry();
   } catch {
+    document.body.classList.remove("waiting");
     resultBox.replaceChildren(renderError("Could not load the suffix registry (data/rdap-suffixes.json).", "err"));
     return;
   }
@@ -97,6 +101,7 @@ async function runQuery(rawInput) {
 
   history.replaceState(null, "", `?domain=${encodeURIComponent(name)}`);
   document.title = `${name} — Whois9`;
+  document.body.classList.remove("waiting");
   resultBox.replaceChildren(result.ok ? renderSuccess(result) : renderFailure(result));
 }
 
