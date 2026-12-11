@@ -57,6 +57,15 @@
       "source": "manual",
       "type": "ccTLD"
     },
+    "nastu.net": {
+      "note": "Operated by Public Free Suffix (S.EUS) — free public suffix platform. RDAP service shared across all PFS suffixes (https://rdap.pfsdns.org/help). SOA RNAME and abuse contact: abuse-report@publicfreesuffix.org.",
+      "rdap": [
+        "https://rdap.pfsdns.org/"
+      ],
+      "register_url": "https://publicfreesuffix.org/",
+      "source": "manual",
+      "type": "ccSLD"
+    },
     "us.mw": {
       "note": "Operated by Public Free Suffix (S.EUS) — free public suffix platform. RDAP service shared across all PFS suffixes (https://rdap.pfsdns.org/help). SOA RNAME and abuse contact: abuse-report@publicfreesuffix.org.",
       "rdap": [
@@ -74,9 +83,9 @@
   ],
   "stats": {
     "iana": 1205,
-    "manual": 8,
-    "total": 1213,
-    "with_rdap": 1211,
+    "manual": 9,
+    "total": 1214,
+    "with_rdap": 1212,
     "without_rdap": 2
   },
   "suffixes": {
@@ -4867,6 +4876,15 @@
       ],
       "source": "iana",
       "type": "gTLD"
+    },
+    "nastu.net": {
+      "note": "Operated by Public Free Suffix (S.EUS) — free public suffix platform. RDAP service shared across all PFS suffixes (https://rdap.pfsdns.org/help). SOA RNAME and abuse contact: abuse-report@publicfreesuffix.org.",
+      "rdap": [
+        "https://rdap.pfsdns.org/"
+      ],
+      "register_url": "https://publicfreesuffix.org/",
+      "source": "manual",
+      "type": "ccSLD"
     },
     "navy": {
       "rdap": [
