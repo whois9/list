@@ -21,9 +21,8 @@
       "type": "ccTLD"
     },
     "jp": {
-      "rdap": [
-        "https://rdap.jprs.jp/"
-      ],
+      "note": "JPRS's advertised RDAP host (rdap.jprs.jp) no longer resolves and IANA lists no RDAP for .jp — endpoint pending a new verified submission",
+      "rdap": [],
       "source": "manual",
       "type": "ccTLD"
     }
@@ -37,8 +36,8 @@
     "iana": 1205,
     "manual": 4,
     "total": 1209,
-    "with_rdap": 1208,
-    "without_rdap": 1
+    "with_rdap": 1207,
+    "without_rdap": 2
   },
   "suffixes": {
     "aaa": {
@@ -3778,9 +3777,8 @@
       "type": "gTLD"
     },
     "jp": {
-      "rdap": [
-        "https://rdap.jprs.jp/"
-      ],
+      "note": "JPRS's advertised RDAP host (rdap.jprs.jp) no longer resolves and IANA lists no RDAP for .jp — endpoint pending a new verified submission",
+      "rdap": [],
       "source": "manual",
       "type": "ccTLD"
     },
