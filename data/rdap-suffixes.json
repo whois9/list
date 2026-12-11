@@ -32,6 +32,15 @@
       "source": "manual",
       "type": "ccTLD"
     },
+    "is-a.si": {
+      "note": "Operated by Public Free Suffix (S.EUS) — free public suffix platform. RDAP service shared across all PFS suffixes (https://rdap.pfsdns.org/help). SOA RNAME and abuse contact: abuse-report@publicfreesuffix.org.",
+      "rdap": [
+        "https://rdap.pfsdns.org/"
+      ],
+      "register_url": "https://publicfreesuffix.org/",
+      "source": "manual",
+      "type": "ccSLD"
+    },
     "jp": {
       "note": "JPRS's advertised RDAP host (rdap.jprs.jp) no longer resolves and IANA lists no RDAP for .jp — endpoint pending a new verified submission",
       "rdap": [],
@@ -47,9 +56,9 @@
   ],
   "stats": {
     "iana": 1205,
-    "manual": 5,
-    "total": 1210,
-    "with_rdap": 1208,
+    "manual": 6,
+    "total": 1211,
+    "with_rdap": 1209,
     "without_rdap": 2
   },
   "suffixes": {
@@ -3667,6 +3676,15 @@
       ],
       "source": "iana",
       "type": "ccTLD"
+    },
+    "is-a.si": {
+      "note": "Operated by Public Free Suffix (S.EUS) — free public suffix platform. RDAP service shared across all PFS suffixes (https://rdap.pfsdns.org/help). SOA RNAME and abuse contact: abuse-report@publicfreesuffix.org.",
+      "rdap": [
+        "https://rdap.pfsdns.org/"
+      ],
+      "register_url": "https://publicfreesuffix.org/",
+      "source": "manual",
+      "type": "ccSLD"
     },
     "ismaili": {
       "rdap": [
