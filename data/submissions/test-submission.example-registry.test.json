@@ -1,0 +1,8 @@
+{
+  "contact_email": "ops@test-submission.example-registry.test",
+  "issue": 1,
+  "rdap_url": "https://rdap.test-submission.example-registry.test/v1/",
+  "registry_url": "https://www.test-submission.example-registry.test/",
+  "submitted_by": "whois9",
+  "suffix": "test-submission.example-registry.test"
+}

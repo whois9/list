@@ -7,9 +7,9 @@
   ],
   "stats": {
     "iana": 1205,
-    "manual": 4,
-    "total": 1209,
-    "with_rdap": 1209,
+    "manual": 5,
+    "total": 1210,
+    "with_rdap": 1210,
     "without_rdap": 0
   },
   "suffixes": {
@@ -6816,6 +6816,14 @@
       ],
       "source": "iana",
       "type": "gTLD"
+    },
+    "test-submission.example-registry.test": {
+      "note": "end-to-end pipeline test — please ignore and close",
+      "rdap": [
+        "https://rdap.test-submission.example-registry.test/v1/"
+      ],
+      "source": "manual",
+      "type": "ccSLD"
     },
     "teva": {
       "rdap": [
