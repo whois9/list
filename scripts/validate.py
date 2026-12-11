@@ -104,6 +104,21 @@ def main():
         if st.get(k) != v:
             problem(f"stats.{k} says {st.get(k)!r}, actual {v!r}")
 
+    # `community` is the derived view of operator-contributed (manual)
+    # entries only — it must mirror the manual subset of `suffixes` exactly
+    # so third parties can merge it in isolation.
+    community = reg.get("community")
+    if not isinstance(community, dict):
+        problem("top-level 'community' missing or not an object")
+    else:
+        manual_view = {k: suffixes[k] for k in suffixes
+                       if isinstance(suffixes[k], dict) and suffixes[k].get("source") == "manual"}
+        if list(community.keys()) != sorted(community.keys()):
+            problem("community keys are not sorted alphabetically")
+        if community != manual_view:
+            problem("'community' does not match the manual subset of 'suffixes' "
+                    "(run scripts/sync-iana.py or re-generate the view)")
+
     # cross-check auto-synced entries against the IANA bootstrap snapshot
     if not skip_iana and os.path.exists(IANA_CACHE):
         with open(IANA_CACHE, encoding="utf-8") as f:

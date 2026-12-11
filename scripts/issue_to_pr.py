@@ -176,6 +176,12 @@ def apply_registry_changes(f: dict, note: str) -> str:
         "iana": counts["iana"],
         "manual": counts["manual"],
     }
+    # community = derived view of operator-contributed (manual) entries only,
+    # so third parties can merge the community section without the IANA part.
+    reg["community"] = {
+        k: reg["suffixes"][k] for k in sorted(reg["suffixes"])
+        if reg["suffixes"][k].get("source") == "manual"
+    }
 
     with open(os.path.join(ROOT, REGISTRY_PATH), "w", encoding="utf-8") as fh:
         json.dump(reg, fh, ensure_ascii=False, indent=2, sort_keys=True)

@@ -118,6 +118,7 @@ def main() -> None:
         # "none" entries from the retired PSL-based format are dropped
 
     with_rdap = sum(1 for e in out.values() if e.get("rdap"))
+    community = {k: out[k] for k in sorted(out) if out[k].get("source") == "manual"}
     result = {
         "$schema": "./SCHEMA.md",
         "name": "Whois9 RDAP registry",
@@ -127,7 +128,10 @@ def main() -> None:
             "scripts/sync-iana.py, plus suffixes contributed by their registry "
             "operators via verified pull requests (source \"manual\"). The "
             "Public Suffix List is NOT synced; every suffix outside the IANA "
-            "bootstrap is added only through an ownership-verified PR."
+            "bootstrap is added only through an ownership-verified PR. "
+            "`suffixes` is the complete merged registry; `community` is the "
+            "derived view of operator-contributed entries only — merge it "
+            "without pulling in the IANA-synced part."
         ),
         "sources": [IANA_URL],
         "updated": now,
@@ -139,6 +143,7 @@ def main() -> None:
             "manual": manual_kept,
         },
         "suffixes": {k: out[k] for k in sorted(out)},
+        "community": community,
     }
 
     os.makedirs(DATA_DIR, exist_ok=True)

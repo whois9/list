@@ -1,6 +1,36 @@
 {
   "$schema": "./SCHEMA.md",
-  "description": "Single source of truth: RDAP endpoints for the TLDs published in the IANA RDAP bootstrap (RFC 9224), auto-synced by scripts/sync-iana.py, plus suffixes contributed by their registry operators via verified pull requests (source \"manual\"). The Public Suffix List is NOT synced; every suffix outside the IANA bootstrap is added only through an ownership-verified PR.",
+  "community": {
+    "cn": {
+      "rdap": [
+        "https://rdap.cnnic.cn/"
+      ],
+      "source": "manual",
+      "type": "ccTLD"
+    },
+    "de": {
+      "rdap": [
+        "https://rdap.denic.de/"
+      ],
+      "source": "manual",
+      "type": "ccTLD"
+    },
+    "io": {
+      "rdap": [
+        "https://rdap.identitydigital.services/rdap/"
+      ],
+      "source": "manual",
+      "type": "ccTLD"
+    },
+    "jp": {
+      "rdap": [
+        "https://rdap.jprs.jp/"
+      ],
+      "source": "manual",
+      "type": "ccTLD"
+    }
+  },
+  "description": "Single source of truth: RDAP endpoints for the TLDs published in the IANA RDAP bootstrap (RFC 9224), auto-synced by scripts/sync-iana.py, plus suffixes contributed by their registry operators via verified pull requests (source \"manual\"). The Public Suffix List is NOT synced; every suffix outside the IANA bootstrap is added only through an ownership-verified PR. `suffixes` is the complete merged registry; `community` is the derived view of operator-contributed entries only — merge it without pulling in the IANA-synced part.",
   "name": "Whois9 RDAP registry",
   "sources": [
     "https://data.iana.org/rdap/dns.json"
@@ -8573,5 +8603,5 @@
       "type": "gTLD"
     }
   },
-  "updated": "2026-12-11T03:50:00Z"
+  "updated": "2026-12-11T03:59:11Z"
 }

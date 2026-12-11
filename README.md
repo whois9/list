@@ -66,6 +66,11 @@ Format (single JSON object):
     "com.cn":     { "rdap": ["https://cnnic.example/v1/"],         "type": "ccSLD", "source": "manual" },
     "xn--fiqs8s": { "rdap": ["https://cnnic.example/v1/"],         "type": "ccTLD", "source": "manual",
                    "unicode": "中国" }
+  },
+  "community": {
+    "com.cn":     { "rdap": ["https://cnnic.example/v1/"], "type": "ccSLD", "source": "manual" },
+    "xn--fiqs8s": { "rdap": ["https://cnnic.example/v1/"], "type": "ccTLD", "source": "manual",
+                   "unicode": "中国" }
   }
 }
 ```
@@ -76,6 +81,11 @@ Format (single JSON object):
 | `type` | `gTLD` (single label), `ccTLD` (2-char label), `ccSLD` (multi-label suffix) |
 | `source` | `iana` = adopted verbatim from the official IANA bootstrap (RFC 9224), refreshed daily · `manual` = submitted by the registry operator through an ownership-verified PR |
 | `unicode` | Unicode display form for IDN suffixes (key is always punycode) |
+
+**Two ways to consume it:**
+
+- **Everything in one table** — use `suffixes`, the complete merged registry.
+- **Community additions only** — use the top-level `community` section: the operator-contributed entries alone, byte-identical to their `suffixes` copies. Merge it into your own dataset and take the rest directly from the [official IANA bootstrap](https://data.iana.org/rdap/dns.json) — you get the same coverage as Whois9 without re-mirroring IANA through us. CI guarantees `community` always mirrors the manual subset of `suffixes`.
 
 ### Lookup algorithm (same as the Whois9 client)
 
