@@ -267,28 +267,20 @@ function renderFailure(result) {
   }
   body.append(notice);
 
-  // Registration call-to-action on "not found": IANA-suffix names go to a
-  // registrar (SpaceShip); community suffixes link straight to the registry
-  // operator's own site via the entry's `register_url`.
-  if (isAvailable) {
+  // Registration call-to-action on "not found": only community suffixes with
+  // a `register_url` link straight to the registry operator's own site.
+  // (Registrar partnership CTA — SpaceShip — intentionally not enabled yet.)
+  if (isAvailable && result.entry?.register_url) {
     const cta = el("div", null);
     cta.style.display = "flex";
     cta.style.gap = "0.75rem";
     cta.style.flexWrap = "wrap";
-    const reg = result.entry?.register_url;
-    const a = el("a", "btn-primary",
-      reg ? `Register at the registry — ${new URL(reg).host}` : "Register now on SpaceShip");
-    a.href = reg || `https://www.spaceship.com/domain-search/?query=${encodeURIComponent(result.name)}`;
+    const reg = result.entry.register_url;
+    const a = el("a", "btn-primary", `Register at the registry — ${new URL(reg).host}`);
+    a.href = reg;
     a.target = "_blank";
     a.rel = "noopener";
     cta.append(a);
-    if (reg) {
-      const alt = el("a", "btn-ghost", "Compare registrars on SpaceShip");
-      alt.href = `https://www.spaceship.com/domain-search/?query=${encodeURIComponent(result.name)}`;
-      alt.target = "_blank";
-      alt.rel = "noopener";
-      cta.append(alt);
-    }
     body.append(cta);
   }
 
