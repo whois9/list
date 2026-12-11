@@ -5,7 +5,7 @@
 
 import { loadRegistry, normalizeInput, findSuffix, queryDomain,
          describeStatus, EVENT_LABELS, ROLE_LABELS, vcardName, entityEmails }
-  from "./rdap.js?v=4";
+  from "./rdap.js?v=6";
 
 /* ---------------- tiny DOM helpers ---------------- */
 
@@ -121,11 +121,17 @@ function renderError(msg, kind) {
 
 /* ---------------- result rendering ---------------- */
 
+/**
+ * Standard result presentation: a formatted view plus a View/Raw switch at
+ * the top-right of the card. Raw shows the registry's RFC 9083 JSON with a
+ * copy button. No transport metadata (endpoint host, mode, latency, suffix
+ * source) is displayed.
+ */
 function renderSuccess(result) {
   const d = result.data;
   const card = el("div", "result-card");
 
-  // head
+  // head: dot + domain on the left, status chips + View/Raw switch right
   const head = el("div", "result-head");
   const statuses = Array.isArray(d.status) ? d.status : [];
   const worst = statuses.some(s => describeStatus(s).cls === "bad")
@@ -133,35 +139,34 @@ function renderSuccess(result) {
   head.append(el("span", `dot ${worst}`));
   head.append(el("span", "domain", d.ldhName || d.unicodeName || result.name));
 
+  const right = el("div", "head-right");
   const chips = el("div", "status-chips");
   for (const s of statuses) {
     const { label, cls } = describeStatus(s);
     chips.append(el("span", `status-chip ${cls === "bad" ? "s-bad" : cls === "ok" ? "s-ok" : ""}`, label));
   }
-  if (chips.children.length) head.append(chips);
+  if (chips.children.length) right.append(chips);
 
-  const meta = el("span", "meta");
-  const via = result.mode === "direct"
-    ? "queried directly from your browser"
-    : "queried via the Whois9 proxy";
-  const fb = result.fallback
-    ? ` · no entry for .${result.fallback.from}, answered by the .${result.fallback.to} registry`
-    : "";
-  meta.textContent = `${new URL(result.endpoint).host} · ${via} · ${result.ms} ms · suffix .${result.suffix} (${result.entry.source})${fb}`;
-  head.append(meta);
+  const viewBody = el("div", "result-body");
+  const rawBody = rawPane(JSON.stringify(d, null, 2));
+  right.append(makeSwitch(() => {
+    viewBody.hidden = false;
+    rawBody.hidden = true;
+  }, () => {
+    viewBody.hidden = true;
+    rawBody.hidden = false;
+  }));
+  head.append(right);
   card.append(head);
 
-  const body = el("div", "result-body");
-
-  // key facts
+  // formatted view: key facts
   const facts = el("div", "kv-grid");
   if (d.handle) facts.append(kv("Registry handle", d.handle));
   if (d.unicodeName && d.unicodeName !== d.ldhName) facts.append(kv("Unicode name", d.unicodeName));
   if (d.port43) facts.append(kv("Registry WHOIS server", d.port43));
-  if (d.consentPolicy || d.dataSource !== undefined) { /* unused */ }
   const dbUpdated = (d.events || []).find(e => e.eventAction === "last update of RDAP database");
   if (dbUpdated) facts.append(kv("RDAP database updated", fmtDate(dbUpdated.eventDate)));
-  if (facts.children.length) body.append(facts);
+  if (facts.children.length) viewBody.append(facts);
 
   // events
   const events = (d.events || []).filter(e => e.eventAction !== "last update of RDAP database");
@@ -181,7 +186,7 @@ function renderSuccess(result) {
     }
     table.append(tbody);
     block.append(table);
-    body.append(block);
+    viewBody.append(block);
   }
 
   // nameservers
@@ -194,7 +199,7 @@ function renderSuccess(result) {
       block.append(row);
     }
     block.classList.add("entity-list");
-    body.append(block);
+    viewBody.append(block);
   }
 
   // entities
@@ -216,23 +221,10 @@ function renderSuccess(result) {
       block.append(row);
     }
     block.classList.add("entity-list");
-    body.append(block);
+    viewBody.append(block);
   }
 
-  // raw JSON
-  const rawWrap = el("div");
-  const toggle = el("button", "raw-toggle", "▸ Raw RDAP response (RFC 9083 JSON)");
-  const pre = el("pre", "raw-json");
-  pre.hidden = true;
-  pre.innerHTML = highlightJSON(JSON.stringify(d, null, 2));
-  toggle.addEventListener("click", () => {
-    pre.hidden = !pre.hidden;
-    toggle.textContent = (pre.hidden ? "▸" : "▾") + " Raw RDAP response (RFC 9083 JSON)";
-  });
-  rawWrap.append(toggle, pre);
-  body.append(rawWrap);
-
-  card.append(body);
+  card.append(viewBody, rawBody);
   return card;
 }
 
@@ -248,14 +240,24 @@ function renderFailure(result) {
   } else if (result.status) {
     head.append(el("span", "status-chip s-bad", `HTTP ${result.status}`));
   }
-  const meta = el("span", "meta");
-  if (result.endpoint) {
-    meta.textContent = `${new URL(result.endpoint).host} · ${result.mode === "direct" ? "direct browser query" : "via proxy"} · ${result.ms ?? "?"} ms · suffix .${result.suffix ?? "?"}`;
-    head.append(meta);
+
+  const viewBody = el("div", "result-body");
+  let rawBody = null;
+
+  if (result.data) {
+    rawBody = rawPane(JSON.stringify(result.data, null, 2));
+    const right = el("div", "head-right");
+    right.append(makeSwitch(() => {
+      viewBody.hidden = false;
+      rawBody.hidden = true;
+    }, () => {
+      viewBody.hidden = true;
+      rawBody.hidden = false;
+    }));
+    head.append(right);
   }
   card.append(head);
 
-  const body = el("div", "result-body");
   const notice = el("div", `notice ${isAvailable ? "info" : result.kind === "network" || result.kind === "server" ? "err" : "warn"}`);
   if (isAvailable) {
     notice.append(el("span", null,
@@ -265,7 +267,7 @@ function renderFailure(result) {
   } else {
     notice.append(el("span", null, result.message));
   }
-  body.append(notice);
+  viewBody.append(notice);
 
   // Registration call-to-action on "not found": only community suffixes with
   // a `register_url` link straight to the registry operator's own site.
@@ -281,7 +283,7 @@ function renderFailure(result) {
     a.target = "_blank";
     a.rel = "noopener";
     cta.append(a);
-    body.append(cta);
+    viewBody.append(cta);
   }
 
   // PR call-to-action for missing suffixes / missing RDAP
@@ -303,20 +305,54 @@ function renderFailure(result) {
       b.rel = "noopener";
       cta.append(b);
     }
-    body.append(cta);
+    viewBody.append(cta);
   }
 
-  if (result.data) {
-    const toggle = el("button", "raw-toggle", "▸ Registry error response");
-    const pre = el("pre", "raw-json");
-    pre.hidden = true;
-    pre.innerHTML = highlightJSON(JSON.stringify(result.data, null, 2));
-    toggle.addEventListener("click", () => { pre.hidden = !pre.hidden; });
-    body.append(toggle, pre);
-  }
-
-  card.append(body);
+  if (rawBody) card.append(viewBody, rawBody);
+  else card.append(viewBody);
   return card;
+}
+
+/* ---------------- View/Raw switch ---------------- */
+
+/** Segmented View/Raw switch; onView/onRaw fire on activation. */
+function makeSwitch(onView, onRaw) {
+  const wrap = el("div", "view-switch");
+  const viewBtn = el("button", "vs-btn active", "View");
+  const rawBtn = el("button", "vs-btn", "Raw");
+  viewBtn.type = "button";
+  rawBtn.type = "button";
+  const activate = (btn) => {
+    for (const b of [viewBtn, rawBtn]) b.classList.toggle("active", b === btn);
+  };
+  viewBtn.addEventListener("click", () => { activate(viewBtn); onView(); });
+  rawBtn.addEventListener("click", () => { activate(rawBtn); onRaw(); });
+  wrap.append(viewBtn, rawBtn);
+  return wrap;
+}
+
+/** Raw pane: copy toolbar + highlighted RFC 9083 JSON. */
+function rawPane(json) {
+  const pane = el("div", "raw-pane");
+  const bar = el("div", "raw-toolbar");
+  const copy = el("button", "copy-btn", "Copy");
+  copy.type = "button";
+  copy.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(json);
+      copy.textContent = "Copied";
+      setTimeout(() => { copy.textContent = "Copy"; }, 1200);
+    } catch {
+      copy.textContent = "Copy failed";
+      setTimeout(() => { copy.textContent = "Copy"; }, 1200);
+    }
+  });
+  bar.append(copy);
+  const pre = el("pre", "raw-json");
+  pre.innerHTML = highlightJSON(json);
+  pane.append(bar, pre);
+  pane.hidden = true;
+  return pane;
 }
 
 function kv(label, value) {

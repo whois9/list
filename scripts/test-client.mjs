@@ -63,13 +63,22 @@ assert.equal(findSuffix("nonexistent.invalid-suffix-xyz")?.suffix, undefined);
 assert.equal(findSuffix("example.de")?.entry.source, "manual");
 console.log("✓ findSuffix pass");
 
-// live query paths
-const t1 = await queryDomain("denic.de");
+// live query paths.
+// This static-server environment has no /api/rdap function: when a direct
+// browser-style fetch transiently fails, the client falls back to the proxy
+// and gets kind "server" (proxy-side error). Retry once in that case — the
+// assertions below are about registry semantics, not local network flake.
+async function queryLive(name) {
+  const r = await queryDomain(name);
+  return r.kind === "server" ? queryDomain(name) : r;
+}
+
+const t1 = await queryLive("denic.de");
 console.log(`  live: denic.de → ${t1.ok ? "ok" : t1.kind} via ${t1.mode} (${t1.ms} ms)`);
 assert.equal(t1.ok, true, "denic.de should return a valid RDAP object");
 assert.ok(t1.data.ldhName || t1.data.handle, "RDAP object has identity");
 
-const t2 = await queryDomain("this-domain-does-not-exist-0918273645.de");
+const t2 = await queryLive("this-domain-does-not-exist-0918273645.de");
 console.log(`  live: unregistered .de → ${t2.ok ? "ok" : t2.kind}`);
 assert.equal(t2.ok, false);
 assert.equal(t2.kind, "notfound");

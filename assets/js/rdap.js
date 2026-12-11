@@ -246,6 +246,20 @@ async function buildResult(res, ctx) {
   let data = null;
   try { data = JSON.parse(text); } catch { /* non-JSON error page */ }
 
+  // Our proxy always answers with JSON (registry payloads and RFC 9083-style
+  // errors alike). A non-JSON response therefore comes from the proxy layer
+  // itself — a missing function, a CDN error page, an HTML login wall — and
+  // is an infrastructure failure that must NEVER be presented as a registry
+  // answer (in particular, never as "not found / likely available").
+  if (!data && ctx.mode === "proxy") {
+    return {
+      ok: false, kind: "server", status: res.status, ...ctx,
+      message:
+        `The Whois9 proxy returned an invalid response (HTTP ${res.status}, not RDAP JSON). ` +
+        `This is a proxy-side error, not a registry answer.`,
+    };
+  }
+
   if (res.ok && data) {
     return { ok: true, status: res.status, data, ...ctx };
   }
