@@ -166,7 +166,89 @@ function renderSuccess(result) {
   if (d.port43) facts.append(kv("Registry WHOIS server", d.port43));
   const dbUpdated = (d.events || []).find(e => e.eventAction === "last update of RDAP database");
   if (dbUpdated) facts.append(kv("RDAP database updated", fmtDate(dbUpdated.eventDate)));
+
+  // DNSSEC (RFC 9083 §4.7 secureDNS): delegation status + record material
+  const sd = (d.secureDNS && typeof d.secureDNS === "object") ? d.secureDNS : null;
+  const hasDnssecData = sd && ((sd.dsData?.length) || (sd.keyData?.length) || sd.delegationSigned !== undefined);
+  if (hasDnssecData) {
+    facts.append(kv("DNSSEC",
+      sd.delegationSigned === undefined ? "Unknown" :
+      sd.delegationSigned ? "Signed" : "Unsigned"));
+    if (sd.maxSigLife) facts.append(kv("Max signature lifetime", `${sd.maxSigLife} s`));
+  }
   if (facts.children.length) viewBody.append(facts);
+
+  // DNSSEC records (DS / DNSKEY material published for the delegation)
+  if (sd && ((sd.dsData?.length) || (sd.keyData?.length))) {
+    const block = subblock("DNSSEC records");
+    const table = el("table", "events");
+    const thead = el("thead");
+    const hr = el("tr");
+    hr.append(el("th", null, "Type"), el("th", null, "Key tag"),
+              el("th", null, "Algorithm"), el("th", null, "Digest type"));
+    thead.append(hr); table.append(thead);
+    const tbody = el("tbody");
+    for (const ds of sd.dsData || []) {
+      const tr = el("tr");
+      tr.append(el("td", null, "DS"), el("td", null, String(ds.keyTag ?? "—")),
+                el("td", null, String(ds.algorithm ?? "—")), el("td", null, String(ds.digestType ?? "—")));
+      tbody.append(tr);
+    }
+    for (const k of sd.keyData || []) {
+      const tr = el("tr");
+      tr.append(el("td", null, "DNSKEY"), el("td", null, String(k.keyTag ?? "—")),
+                el("td", null, String(k.algorithm ?? "—")), el("td", null, "—"));
+      tbody.append(tr);
+    }
+    table.append(tbody);
+    block.append(table);
+    viewBody.append(block);
+  }
+
+  // registrar with its abuse contact (RFC 9083 entities)
+  const entities = Array.isArray(d.entities) ? d.entities : [];
+  const registrar = entities.find(e => (e.roles || []).includes("registrar"));
+  let abuse = findAbuseContact(entities, registrar);
+  const regUrl = registrarUrl(registrar);
+  const ianaId = registrar?.publicIds?.find(p => /iana registrar id/i.test(p.type || ""))?.identifier;
+  const abuseShown = registrar || abuse;
+  if (abuseShown) {
+    const block = subblock("Registrar");
+    if (registrar) {
+      const name = vcardName(registrar) || registrar.handle || "";
+      const row = el("div", "entity");
+      row.append(el("span", "role", "Registrar"));
+      row.append(el("span", "who", [name, registrar.handle && registrar.handle !== name ? `(${registrar.handle})` : null].filter(Boolean).join(" ")));
+      if (ianaId) row.append(el("span", "extra", `IANA Registrar ID: ${ianaId}`));
+      block.append(row);
+    }
+    if (regUrl) {
+      const row = el("div", "entity");
+      row.append(el("span", "role", "URL"));
+      const a = el("a", "who", regUrl);
+      a.href = regUrl;
+      a.target = "_blank";
+      a.rel = "noopener";
+      row.append(a);
+      block.append(row);
+    }
+    if (abuse) {
+      const emails = entityEmails(abuse);
+      const tel = vcardTel(abuse);
+      if (emails.length || tel) {
+        const row = el("div", "entity");
+        row.append(el("span", "role", "Abuse contact"));
+        row.append(el("span", "who", [emails.join(", "), tel].filter(Boolean).join(" · ")));
+        block.append(row);
+      } else {
+        abuse = null; // nothing displayable — leave it to the generic list
+      }
+    }
+    if (block.children.length) {
+      block.classList.add("entity-list");
+      viewBody.append(block);
+    }
+  }
 
   // events
   const events = (d.events || []).filter(e => e.eventAction !== "last update of RDAP database");
@@ -202,11 +284,11 @@ function renderSuccess(result) {
     viewBody.append(block);
   }
 
-  // entities
-  const entities = Array.isArray(d.entities) ? d.entities : [];
-  if (entities.length) {
+  // entities (generic list; registrar/abuse already shown above are skipped)
+  const generic = entities.filter(e => e !== registrar && e !== abuse);
+  if (generic.length) {
     const block = subblock("Entities");
-    for (const ent of entities) {
+    for (const ent of generic) {
       const roles = (ent.roles || []).join(", ");
       const name = vcardName(ent) || ent.handle || "";
       const row = el("div", "entity");
@@ -360,6 +442,35 @@ function kv(label, value) {
   box.append(el("div", "k", label));
   box.append(el("div", "v", String(value)));
   return box;
+}
+
+/** First telephone number in a vCard array. */
+function vcardTel(entity) {
+  const v = entity?.vcardArray?.[1];
+  if (!Array.isArray(v)) return null;
+  const tel = v.find(f => f[0] === "tel" && typeof f[3] === "string" && f[3]);
+  return tel ? tel[3] : null;
+}
+
+/** Registrar URL: first http(s) link href, else the vCard URL field. */
+function registrarUrl(entity) {
+  if (!entity) return null;
+  const fromLinks = (entity.links || [])
+    .map(l => l.href)
+    .find(h => typeof h === "string" && /^https?:\/\//i.test(h));
+  if (fromLinks) return fromLinks;
+  const v = entity?.vcardArray?.[1];
+  if (!Array.isArray(v)) return null;
+  const url = v.find(f => f[0] === "url" && typeof f[3] === "string" && f[3]);
+  return url ? url[3] : null;
+}
+
+/** Abuse contact: registrar's nested entity first, then top-level. */
+function findAbuseContact(entities, registrar) {
+  const pools = [];
+  if (registrar?.entities) pools.push(...registrar.entities);
+  pools.push(...entities);
+  return pools.find(e => (e.roles || []).includes("abuse")) || null;
 }
 
 function subblock(title) {

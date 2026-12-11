@@ -66,11 +66,12 @@ console.log("✓ findSuffix pass");
 // live query paths.
 // This static-server environment has no /api/rdap function: when a direct
 // browser-style fetch transiently fails, the client falls back to the proxy
-// and gets kind "server" (proxy-side error). Retry once in that case — the
-// assertions below are about registry semantics, not local network flake.
+// and gets kind "server" (proxy-side error). Retry up to twice in that case
+// — the assertions below are about registry semantics, not network flake.
 async function queryLive(name) {
-  const r = await queryDomain(name);
-  return r.kind === "server" ? queryDomain(name) : r;
+  let r = await queryDomain(name);
+  for (let i = 0; r.kind === "server" && i < 2; i++) r = await queryDomain(name);
+  return r;
 }
 
 const t1 = await queryLive("denic.de");
