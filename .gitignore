@@ -1,0 +1,6 @@
+.DS_Store
+scripts/.iana-cache.json
+scripts/.psl-cache.dat
+node_modules/
+.wrangler/
+.dev.vars

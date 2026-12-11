@@ -1,0 +1,4 @@
+# Query URLs are shareable via ?domain=<name> (handled client-side).
+# Pretty URLs (/contribute) are resolved natively by Cloudflare Pages —
+# do NOT add 200-rewrites for them here; they conflict and cause redirect loops.
+/index / 301

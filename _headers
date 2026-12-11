@@ -1,0 +1,14 @@
+# Registry list: revalidate hourly; anonymous cross-origin reads are fine —
+# the list is public data and API consumers may use it directly.
+/data/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=3600
+
+# Static assets are content-stable; day-level caching is enough.
+/assets/*
+  Cache-Control: public, max-age=86400
+
+# Proxy responses must never be cached by intermediaries.
+/api/*
+  Cache-Control: no-store
+  Access-Control-Allow-Origin: *

@@ -1,0 +1,65 @@
+name: Validate registry
+
+on:
+  pull_request:
+    paths:
+      - "data/**"
+      - "scripts/**"
+      - "functions/**"
+  push:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate data/rdap-suffixes.json
+        run: python3 scripts/validate.py
+
+      - name: Check IANA sync freshness (informational)
+        run: |
+          python3 scripts/sync-iana.py --refresh
+          if ! git diff --quiet data/rdap-suffixes.json; then
+            echo "::warning::IANA bootstrap changed — run scripts/sync-iana.py --refresh and commit, or wait for the scheduled sync PR."
+            git diff --stat data/rdap-suffixes.json
+          fi
+        continue-on-error: true
+
+  auto-sync:
+    # Scheduled IANA refresh: opens/updates a PR when the bootstrap changes.
+    if: github.ref == 'refs/heads/main' && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Sync IANA bootstrap
+        run: python3 scripts/sync-iana.py --refresh
+
+      - name: Validate
+        run: python3 scripts/validate.py
+
+      - name: Create sync PR if changed
+        uses: peter-evans/create-pull-request@v6
+        with:
+          branch: sync/iana-rdap
+          title: "sync: refresh IANA RDAP bootstrap"
+          body: |
+            Automated refresh of `data/rdap-suffixes.json` from
+            https://data.iana.org/rdap/dns.json and the Public Suffix List.
+
+            Manual (`"source": "manual"`) entries are never touched by this sync.
+          commit-message: "sync: refresh IANA RDAP bootstrap"
+          labels: automated,sync
