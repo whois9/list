@@ -109,15 +109,15 @@ export async function onRequestGet({ request }) {
   }
   const { suffix, entry } = target;
 
-  // RFC 9224: prefer the live IANA bootstrap service for base URL resolution;
-  // the bundled list is the fallback (e.g. community-contributed entries).
-  // The bootstrap only covers TLDs — never apply it to a multi-label suffix:
-  // an independent community suffix (e.g. fs.kg) must keep its own submitted
-  // endpoints instead of being silently redirected to the parent TLD's
-  // registry (e.g. .kg).
-  const bootURLs = suffix.includes(".")
-    ? null
-    : bootstrapBaseURLs(await loadBootstrap(), suffix);
+  // Best-fit endpoint resolution: ask the IANA bootstrap service for the
+  // exact matched suffix (exact string match, per RFC 9224 §3.1). When the
+  // bootstrap knows the suffix (it covers TLDs today), its endpoints are
+  // authoritative and win; anything the bootstrap doesn't list — including
+  // every independent multi-label community suffix (e.g. fs.kg) — falls
+  // back to the endpoints submitted for that suffix. The suffix itself is
+  // never reduced to a shorter label, so a community suffix can never be
+  // silently redirected to its parent TLD's registry.
+  const bootURLs = bootstrapBaseURLs(await loadBootstrap(), suffix);
   const bases = bootURLs || (entry.rdap || []);
   if (!bases.length) {
     return err(404, "no_rdap",
