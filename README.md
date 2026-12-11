@@ -1,6 +1,6 @@
 # Whois9 — Public Whois/RDAP Lookup for Public Suffixes
 
-**Live service: [whois9.dev](https://whois9.dev/)** · [About the project](https://whois9.dev/about.html)
+**Live service: [whois9.dev](https://whois9.org/)** · [About the project](https://whois9.org/about.html)
 
 Whois9 is a free, open service that answers one question: **who holds this domain?**
 
