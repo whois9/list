@@ -1,6 +1,15 @@
 {
   "$schema": "./SCHEMA.md",
   "community": {
+    "bg5.net": {
+      "note": "Operated by Public Free Suffix (S.EUS) — free public suffix platform. RDAP service shared across all PFS suffixes (https://rdap.pfsdns.org/help). SOA RNAME and abuse contact: abuse-report@publicfreesuffix.org.",
+      "rdap": [
+        "https://rdap.pfsdns.org/"
+      ],
+      "register_url": "https://publicfreesuffix.org/",
+      "source": "manual",
+      "type": "ccSLD"
+    },
     "cn": {
       "rdap": [],
       "register_url": "https://www.cnnic.cn/",
@@ -65,9 +74,9 @@
   ],
   "stats": {
     "iana": 1205,
-    "manual": 7,
-    "total": 1212,
-    "with_rdap": 1210,
+    "manual": 8,
+    "total": 1213,
+    "with_rdap": 1211,
     "without_rdap": 2
   },
   "suffixes": {
@@ -812,6 +821,15 @@
       ],
       "source": "iana",
       "type": "gTLD"
+    },
+    "bg5.net": {
+      "note": "Operated by Public Free Suffix (S.EUS) — free public suffix platform. RDAP service shared across all PFS suffixes (https://rdap.pfsdns.org/help). SOA RNAME and abuse contact: abuse-report@publicfreesuffix.org.",
+      "rdap": [
+        "https://rdap.pfsdns.org/"
+      ],
+      "register_url": "https://publicfreesuffix.org/",
+      "source": "manual",
+      "type": "ccSLD"
     },
     "bh": {
       "rdap": [
