@@ -52,4 +52,4 @@ Any PR that adds or modifies a `manual` suffix entry must pass the `verify owner
 _whois9-challenge.<suffix>   TXT   "whois9-verify=<PR number>"
 ```
 
-`scripts/pr-verify.py` diffs the registry between base and head, extracts the changed manual suffixes, and resolves the TXT records — the job fails unless every suffix carries the correct `whois9-verify=<PR#>` value. Automated sync PRs (`iana`-source only) skip verification automatically.
+`scripts/pr_verify.py` diffs the registry between base and head, extracts the changed manual suffixes, and resolves the TXT records — the job fails unless every suffix carries the correct `whois9-verify=<PR#>` value. Automated sync PRs (`iana`-source only) skip verification automatically.

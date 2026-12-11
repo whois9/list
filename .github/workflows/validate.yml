@@ -33,12 +33,16 @@ jobs:
           fi
         continue-on-error: true
 
-  verify-ownership:
-    # Hard gate for registry PRs: every added/modified "manual" suffix must
-    # prove DNS-zone control via a TXT challenge before it can merge.
-    # See .github/PULL_REQUEST_TEMPLATE.md and CONTRIBUTING.md.
+  pr-gate:
+    # Hard gate for registry PRs: TXT ownership challenge, submission
+    # metadata (suffix / registry URL / contact e-mail / RDAP URL), RDAP
+    # RFC 9082/9083 compliance and CORS support. Failures are posted to
+    # the PR as a comment citing the relevant RFC for each item.
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -51,12 +55,44 @@ jobs:
       - name: Install DNS resolver
         run: pip install dnspython
 
-      - name: Verify TXT ownership challenge
+      - name: Run PR gate
+        id: gate
+        continue-on-error: true
         run: |
-          python3 scripts/pr-verify.py \
+          python3 scripts/pr-gate.py \
             --pr "${{ github.event.pull_request.number }}" \
             --base "${{ github.event.pull_request.base.sha }}" \
-            --head "${{ github.event.pull_request.head.sha }}"
+            --head "${{ github.event.pull_request.head.sha }}" \
+            --output pr-comment.md
+
+      - name: Post / update PR review comment
+        if: always()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const body = '<!-- whois9-pr-gate -->\n' + fs.readFileSync('pr-comment.md', 'utf8');
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+            });
+            const existing = comments.find(c =>
+              c.user.type === 'Bot' && c.body.startsWith('<!-- whois9-pr-gate -->'));
+            if (existing) {
+              await github.rest.issues.updateComment({ comment_id: existing.id, body });
+            } else {
+              await github.rest.issues.createComment({
+                issue_number: context.issue.number,
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                body,
+              });
+            }
+
+      - name: Fail if the gate found problems
+        if: steps.gate.outcome == 'failure'
+        run: exit 1
 
   auto-sync:
     # Scheduled IANA refresh: opens/updates a PR when the bootstrap changes.

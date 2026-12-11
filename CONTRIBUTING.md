@@ -42,7 +42,27 @@ Field rules:
 - `note` (optional): verification date, operator contact.
 - `override` (optional): if the IANA bootstrap later covers your suffix but its URL is wrong, set `"override": true` to keep your entry authoritative.
 
-### 2. Verify your endpoint locally
+### 2. Add the submission metadata file
+
+Create **`data/submissions/<suffix>.json`** declaring your operation. This proves the suffix is a real, registrable public suffix and tells maintainers whom to contact:
+
+```json
+{
+  "suffix": "yourtld",
+  "registry_url": "https://www.yourregistry.example/",
+  "contact_email": "ops@yourregistry.example",
+  "rdap_url": "https://rdap.yourregistry.example/v1/"
+}
+```
+
+| Field | Requirement |
+|---|---|
+| `suffix` | exactly the suffix key added to `data/rdap-suffixes.json`; must match the filename |
+| `registry_url` | the registry's official website, reachable over HTTPS |
+| `contact_email` | operator contact; the domain must have MX (or A) records so it can receive mail |
+| `rdap_url` | must be identical to the entry's `rdap[0]` |
+
+### 3. Verify your endpoint locally
 
 ```bash
 curl -sH "Accept: application/rdap+json" \
@@ -50,11 +70,19 @@ curl -sH "Accept: application/rdap+json" \
 python3 scripts/validate.py
 ```
 
-### 3. Open a pull request
+Your server must be RFC 9082/9083 compliant and **CORS-enabled** — CI checks this automatically:
+
+- HTTPS only (RFC 9082 §5)
+- `GET /help` → 200 with `rdapConformance` (RFC 9082 / RFC 9083 §7)
+- `Content-Type: application/rdap+json` (RFC 9083)
+- domain query → valid RFC 9083 object, or JSON error body with `errorCode` (RFC 9083 §6)
+- `Access-Control-Allow-Origin` present on responses (W3C Fetch Standard; ICANN RDAP Profile)
+
+### 4. Open a pull request
 
 Use the PR template. The PR number is needed for the next step.
 
-### 4. Publish the DNS ownership challenge 🔐
+### 5. Publish the DNS ownership challenge 🔐
 
 **Every suffix change requires proof that you control the suffix's DNS zone.** For each suffix touched, publish a TXT record in the suffix's authoritative zone:
 
@@ -68,9 +96,9 @@ Example — suffix `example.cn`, PR #42:
 _whois9-challenge.example.cn   TXT   "whois9-verify=42"
 ```
 
-Then re-run the **verify ownership** CI check (push any commit to the branch or click "Re-run jobs"). CI resolves the TXT record directly; the PR cannot merge until it passes. You may remove the record after merge.
+Then re-run the **pr-gate** CI check (push any commit to the branch or click "Re-run jobs"). The gate runs every check and posts a review comment on the PR — each failure cites the relevant RFC. The PR cannot merge until everything passes. You may remove the record after merge.
 
-### 5. Merge
+### 6. Merge
 
 A maintainer reviews the evidence, re-runs the same RDAP query, and merges.
 
@@ -78,7 +106,7 @@ A maintainer reviews the evidence, re-runs the same RDAP query, and merges.
 
 ```bash
 python3 scripts/validate.py                                  # schema checks (same as CI)
-python3 scripts/pr-verify.py --pr 42 --suffix example.cn     # local test of the TXT challenge
+python3 scripts/pr-gate.py --pr 42 --suffix example.cn       # run the full gate locally
 ```
 
 ## Code of conduct
