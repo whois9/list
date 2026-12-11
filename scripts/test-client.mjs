@@ -94,5 +94,15 @@ console.log(`  live: 中国 suffix → ${t4.kind}`);
 assert.equal(t4.kind, "nosuffix");
 assert.match(t4.message, /pull request/);
 
+// Multi-label community suffixes keep their own endpoints: the IANA
+// bootstrap (which covers TLDs only) must NOT override fs.kg with the
+// parent .kg ccTLD registry (regression: rdap.cctld.kg used to win).
+const fsEntry = findSuffix("example.fs.kg")?.entry;
+assert.ok(fsEntry && fsEntry.rdap?.length, "fs.kg is a community entry with RDAP");
+const t5 = await queryDomain("example.fs.kg");
+console.log(`  live: example.fs.kg → ${t5.ok ? "ok" : t5.kind} via ${t5.endpoint}`);
+assert.equal(new URL(t5.endpoint).host, new URL(fsEntry.rdap[0]).host,
+  "fs.kg query must use the suffix's own RDAP host, not the .kg registry");
+
 console.log("✓ queryDomain live paths pass");
 console.log("\nALL CLIENT TESTS PASSED");

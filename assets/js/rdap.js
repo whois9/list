@@ -186,9 +186,13 @@ export async function queryDomain(name, onProgress = () => {}) {
 
   // RFC 9224: resolve the RDAP base URL from the live IANA bootstrap
   // service when available; the bundled list is the offline fallback.
-  const tld = suffix.split(".").pop();
-  const bootstrap = await loadBootstrap();
-  const bootURLs = bootstrapBaseURLs(bootstrap, tld);
+  // The bootstrap only covers TLDs — never apply it to a multi-label
+  // suffix: an independent community suffix (e.g. fs.kg) must keep its
+  // own submitted endpoints instead of being silently redirected to the
+  // parent TLD's registry (e.g. .kg).
+  const bootURLs = suffix.includes(".")
+    ? null
+    : bootstrapBaseURLs(await loadBootstrap(), suffix);
   const bases = bootURLs || (entry.rdap || []);
   if (!bases.length) {
     return {
