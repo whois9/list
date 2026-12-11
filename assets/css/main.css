@@ -573,9 +573,9 @@ table.events td:first-child { font-family: var(--font-sans); color: var(--muted-
   font-size: 0.6875rem;
   text-align: center;
 }
-/* While a query is in flight, hide the About section so the waiting card
-   stays at the vertical center of the screen. */
-body.waiting .about { display: none; }
+/* About lives on /about.html; main.page lets it fill the viewport so the
+   footer stays at the bottom on that page. */
+main.page .about { flex-grow: 1; }
 
 /* --------------------------------------------------------------------------
    Footer — plain text

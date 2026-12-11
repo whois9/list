@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Question or bug report
+    url: https://github.com/whois9/list/issues/new
+    about: "Something wrong with a lookup result or the site? Open a plain issue."
+  - name: How submissions work
+    url: https://github.com/whois9/list/blob/main/CONTRIBUTING.md
+    about: "Read the contributing guide before submitting a suffix."

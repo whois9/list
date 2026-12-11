@@ -2,6 +2,10 @@
   Whois9 PR template.
   Only registry-list changes (data/rdap-suffixes.json) require the full
   template. Code/docs PRs may delete everything below the first heading.
+
+  Easiest way to submit a suffix: the issue form
+  https://github.com/whois9/list/issues/new?template=suffix-submission.yml
+  — it opens the PR for you with the JSON entry and metadata already in place.
 -->
 
 ## What does this PR change?

@@ -20,6 +20,17 @@ The Public Suffix List is **not** synced by default. Any suffix outside the IANA
 
 ## Submitting your RDAP endpoint (registry operators)
 
+**Easiest path — the submission form.** Open the [suffix submission form](https://github.com/whois9/list/issues/new?template=suffix-submission.yml), fill in the suffix, RDAP URL(s), registry website and contact e-mail, and submit. A bot immediately:
+
+1. opens a pull request with the correct JSON entry and `data/submissions/<suffix>.json` metadata,
+2. comments on the issue with the **PR number** and the exact TXT record to publish,
+3. runs every check (metadata, RDAP RFC 9082/9083 compliance, CORS) and posts the report with the relevant RFC citations.
+
+Publish the TXT challenge (see step 5 below), then comment `/check` on the issue to re-run the gate.
+
+<details>
+<summary>Manual path (do it yourself)</summary>
+
 ### 1. Add your entry
 
 Fork the repo, open `data/rdap-suffixes.json`, add or replace the entry for your suffix:
@@ -101,6 +112,8 @@ Then re-run the **pr-gate** CI check (push any commit to the branch or click "Re
 ### 6. Merge
 
 A maintainer reviews the evidence, re-runs the same RDAP query, and merges.
+
+</details>
 
 ## Validation
 

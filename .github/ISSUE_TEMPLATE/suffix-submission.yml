@@ -1,0 +1,67 @@
+name: "📦 Submit a suffix (a bot opens the PR for you)"
+description: "Operate a public suffix outside the IANA bootstrap? Fill this form — CI turns it into a verified pull request automatically."
+title: "Suffix submission: "
+labels: ["submission"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for contributing your RDAP endpoint to Whois9!
+
+        **How this works**
+
+        1. Fill in the form below and submit — a bot immediately turns it into
+           a pull request with the correct JSON entry and submission metadata.
+        2. The bot comments on this issue with the **PR number**.
+        3. Publish the DNS TXT ownership challenge in your suffix's zone:
+           `_whois9-challenge.<suffix>  TXT  "whois9-verify=<PR number>"`
+        4. Comment `/check` on this issue — CI re-runs every check and reports
+           the results (RDAP RFC 9082/9083 compliance, CORS, metadata, TXT).
+
+        Entries are only accepted for suffixes **outside** the IANA bootstrap.
+  - type: input
+    id: suffix
+    attributes:
+      label: Suffix
+      description: "The public suffix you operate. Use lowercase; IDN suffixes will be converted to punycode automatically."
+      placeholder: "example.cn"
+    validations:
+      required: true
+  - type: input
+    id: rdap_urls
+    attributes:
+      label: RDAP base URL(s)
+      description: "One or more RDAP service base URLs, separated by spaces. The first one is used. Must end with a slash."
+      placeholder: "https://rdap.example-registry.cn/v1/"
+    validations:
+      required: true
+  - type: input
+    id: registry_url
+    attributes:
+      label: Registry website URL
+      description: "The official website of the registry (proof of a real registry operation)."
+      placeholder: "https://www.example-registry.cn/"
+    validations:
+      required: true
+  - type: input
+    id: contact_email
+    attributes:
+      label: Operator contact e-mail
+      description: "Used to contact you if the endpoint breaks. Its domain must be able to receive mail (MX)."
+      placeholder: "ops@example-registry.cn"
+    validations:
+      required: true
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: Confirmations
+      options:
+        - label: "I operate this suffix (or am authorized by its operator) to publish its RDAP endpoint"
+          required: true
+        - label: "I understand I must publish the DNS TXT ownership challenge before the PR can merge"
+          required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes (optional)
+      description: "Anything a maintainer should know — verification date, alternative endpoints, etc."

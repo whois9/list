@@ -44,8 +44,8 @@
       <a class="brand" href="/">Whois9<span class="dot">.</span></a>
       <span class="brand-slogan">Public Whois/RDAP Lookup for All Public Suffix</span>
       <nav class="nav-links" aria-label="Primary">
-        <a href="#about">About</a>
-        <a href="https://github.com/whois9/list/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Contribute</a>
+        <a href="/about.html">About</a>
+        <a href="https://github.com/whois9/list/issues/new?template=suffix-submission.yml" target="_blank" rel="noopener">Contribute</a>
       </nav>
       <div class="nav-spacer"></div>
       <a class="nav-cta" href="https://github.com/whois9/list" target="_blank" rel="noopener">
@@ -75,61 +75,6 @@
 
     <div class="container" id="result" hidden aria-live="polite"></div>
 
-    <section class="about" id="about">
-      <div class="container">
-        <div class="section-head">
-          <span class="eyebrow">About</span>
-          <h2>Who holds this domain?</h2>
-          <p>
-            Every registrable public suffix is held by a different — and mutually
-            distrusting — party. For that delegation model to work, holders must be
-            publicly discoverable. Whois9 surfaces the holder by querying each
-            registry's own RDAP service (RFC 9082/9083) straight from your browser —
-            no accounts, no scraping, no opaque database.
-          </p>
-        </div>
-
-        <div class="about-grid">
-          <div class="about-card">
-            <h3>Data — one JSON file</h3>
-            <p>The registry is a single file: <a href="/data/rdap-suffixes.json"><code>data/rdap-suffixes.json</code></a>, with two kinds of entries:</p>
-            <ul>
-              <li><code>"iana"</code> — adopted automatically from the official IANA bootstrap (RFC 9224); no PR verification needed, the official database is the source of truth.</li>
-              <li><code>"manual"</code> — contributed by registry operators via pull request, gated by a DNS TXT ownership challenge:
-                <span class="mono block-code">_whois9-challenge.&lt;suffix&gt;&nbsp;&nbsp;TXT&nbsp;&nbsp;"whois9-verify=&lt;PR#&gt;"</span></li>
-            </ul>
-          </div>
-
-          <div class="about-card">
-            <h3>How a lookup works</h3>
-            <ol>
-              <li>IDN names are converted to punycode (RFC 3492) and matched against the <em>longest</em> suffix in the list.</li>
-              <li>The browser calls the matching registry's RDAP endpoint directly over HTTPS.</li>
-              <li>No CORS headers? The request falls back to <code>/api/rdap</code> — a minimal proxy that only forwards to endpoints from the public list, never an open relay.</li>
-              <li>Results render from the RFC 9083 JSON: statuses, events, nameservers, entities, abuse contacts — plus the raw response for auditing.</li>
-            </ol>
-          </div>
-
-          <div class="about-card">
-            <h3>Run it yourself</h3>
-            <p>Static site + one serverless function. Deploy to Cloudflare Pages (or any Pages platform — the function is only needed for the CORS fallback):</p>
-            <pre>git clone https://github.com/whois9/list
-npx wrangler pages dev .</pre>
-          </div>
-
-          <div class="about-card">
-            <h3>Contribute your suffix</h3>
-            <p>Operate a registry or a public suffix outside the IANA bootstrap? One JSON entry plus one TXT record is all it takes. CI validates every change — RFC 9082/9083 compliance, CORS support and the ownership challenge — and posts findings with the relevant RFC citation.</p>
-            <p><a href="https://github.com/whois9/list/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">CONTRIBUTING.md →</a></p>
-          </div>
-        </div>
-
-        <p class="about-license">
-          MIT / CC0 — registry data belongs to its operators. Not affiliated with
-          IANA, ICANN or the Public Suffix List project.
-        </p>
-      </div>
-    </section>
   </main>
 
   <footer class="footer center">
@@ -140,7 +85,7 @@ npx wrangler pages dev .</pre>
           <ul>
             <li><a href="/data/rdap-suffixes.json">rdap-suffixes.json</a></li>
             <li><a href="https://data.iana.org/rdap/" target="_blank" rel="noopener">IANA RDAP bootstrap</a></li>
-            <li><a href="https://github.com/whois9/list/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Contribute your suffix</a></li>
+            <li><a href="https://github.com/whois9/list/issues/new?template=suffix-submission.yml" target="_blank" rel="noopener">Contribute your suffix</a></li>
           </ul>
         </div>
         <div>
@@ -155,7 +100,8 @@ npx wrangler pages dev .</pre>
           <h4>Project</h4>
           <ul>
             <li><a href="https://github.com/whois9/list" target="_blank" rel="noopener">GitHub</a></li>
-            <li><a href="https://github.com/whois9/list/pulls" target="_blank" rel="noopener">Submit a suffix (PR)</a></li>
+            <li><a href="/about.html">About</a></li>
+            <li><a href="https://github.com/whois9/list/issues/new?template=suffix-submission.yml" target="_blank" rel="noopener">Submit a suffix</a></li>
             <li><a href="/LICENSE">License — MIT / CC0</a></li>
           </ul>
         </div>

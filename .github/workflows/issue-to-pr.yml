@@ -1,0 +1,53 @@
+name: Issue → PR (suffix submission)
+
+# The "📦 Submit a suffix" issue form is converted into a pull request
+# automatically. Re-run the verification gate by commenting `/check` on
+# the issue or dispatching this workflow with the issue number.
+# The gate runs inline because PRs opened with GITHUB_TOKEN do not
+# trigger `pull_request` workflows.
+
+on:
+  issues:
+    types: [opened, edited]
+  issue_comment:
+    types: [created]
+  workflow_dispatch:
+    inputs:
+      issue_number:
+        description: "Issue number to process / re-check"
+        required: true
+        type: number
+
+jobs:
+  submit:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'issues' && contains(github.event.issue.labels.*.name, 'submission')) ||
+      (github.event_name == 'issue_comment' && github.event.comment.user.type != 'Bot' && contains(github.event.comment.body, '/check'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install DNS resolver
+        run: pip install dnspython
+
+      - name: Convert issue to PR / re-check submission
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ISSUE="${{ github.event.issue.number || github.event.inputs.issue_number }}"
+          if [ "${{ github.event_name }}" = "issue_comment" ]; then
+            python3 scripts/issue_to_pr.py --issue "$ISSUE" --recheck
+          else
+            python3 scripts/issue_to_pr.py --issue "$ISSUE"
+          fi
