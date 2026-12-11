@@ -75,6 +75,15 @@
       "source": "manual",
       "type": "ccSLD"
     },
+    "so.kg": {
+      "note": "Operated by Public Free Suffix (S.EUS) — free public suffix platform. RDAP service shared across all PFS suffixes (https://rdap.pfsdns.org/help). SOA RNAME and abuse contact: abuse-report@publicfreesuffix.org.",
+      "rdap": [
+        "https://rdap.pfsdns.org/"
+      ],
+      "register_url": "https://publicfreesuffix.org/",
+      "source": "manual",
+      "type": "ccSLD"
+    },
     "us.mw": {
       "note": "Operated by Public Free Suffix (S.EUS) — free public suffix platform. RDAP service shared across all PFS suffixes (https://rdap.pfsdns.org/help). SOA RNAME and abuse contact: abuse-report@publicfreesuffix.org.",
       "rdap": [
@@ -92,9 +101,9 @@
   ],
   "stats": {
     "iana": 1205,
-    "manual": 10,
-    "total": 1215,
-    "with_rdap": 1213,
+    "manual": 11,
+    "total": 1216,
+    "with_rdap": 1214,
     "without_rdap": 2
   },
   "suffixes": {
@@ -6527,6 +6536,15 @@
       ],
       "source": "iana",
       "type": "gTLD"
+    },
+    "so.kg": {
+      "note": "Operated by Public Free Suffix (S.EUS) — free public suffix platform. RDAP service shared across all PFS suffixes (https://rdap.pfsdns.org/help). SOA RNAME and abuse contact: abuse-report@publicfreesuffix.org.",
+      "rdap": [
+        "https://rdap.pfsdns.org/"
+      ],
+      "register_url": "https://publicfreesuffix.org/",
+      "source": "manual",
+      "type": "ccSLD"
     },
     "soccer": {
       "rdap": [
